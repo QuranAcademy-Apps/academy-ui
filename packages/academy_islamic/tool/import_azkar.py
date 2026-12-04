@@ -256,6 +256,22 @@ def number_verses(azkar):
         z['arabic'] = '\n'.join(lines)
 
 
+# Corrections of `fadail_ru`: (source, before, after); `before` occurs once.
+FADAIL_FIXES = [
+    ('Коран, 7:205', 'Поминай Аллаха', 'Поминай своего Господа'),
+    ('Коран, 7:205', 'и не громко', 'и негромко'),
+]
+
+
+def fix_fadail(fadail):
+    by_source = {f['source']: f for f in fadail}
+    for source, before, after in FADAIL_FIXES:
+        text = by_source[source]['text']
+        assert text.count(before) == 1, (source, before)
+        by_source[source]['text'] = text.replace(before, after)
+    return fadail
+
+
 def add_extra_azkar(groups, by_id):
     for group, drop in DROP_GROUP_AZKAR.items():
         assert set(drop) <= set(groups[group]), group
@@ -356,10 +372,10 @@ def load(database):
     azkar, aliases = arrange(azkar, groups)
     add_references(azkar)
     add_hadiths(azkar)
-    fadail = [
+    fadail = fix_fadail([
         {'text': clean(row['text']), 'source': clean(row['source'])}
         for row in db.execute('select * from fadail_ru order by id')
-    ]
+    ])
     return azkar, groups, fadail, aliases
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+- Content fixes after a second review (owner, 2026-12-04): az 112 is counted 10 times and az 127 three, as their matns say; az 80 ends before «وَارْفَعْنِي», which its hadith does not have.
+- Matns replaced: az 5 and 20 (al-Adab al-Mufrad 1199, which matches both cards; the translation of the other wording is gone), Hisn 123-1 (al-Bukhari 1751) and 129-1 (Muslim 1966, 1967 with Abu Dawud 2795, no translation); «الدَّيْنَ» vowelled in az 121 and Hisn 30-9.
+- Russian text: az 3 and 13 virtues, az 85 and 129 translations, az 8 matn translation, the 7:205 quote, the gloss of Hisn 64-1; notes of Hisn 17-4, 26-2, 30-7, 33-1, 47-3, 62-1, 72-2; narrations of 24-3 and 124-2.
+- Applied to the committed JSON by the importers' own functions; no full import.
+
 ## 0.7.0
 
 - Azkar of a hadith carry its matn (`hadith.arabic`) with a published Russian translation where one exists (`tool/azkar_hadiths.jsonl`); their `sourceExt` is a ready-made reference and `source` may be null. References name a number for every collection.
