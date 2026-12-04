@@ -172,6 +172,26 @@ class AcademyFloatingTabBar extends StatelessWidget {
         );
   }
 
+  /// [contentWidth] at which every label of the compact text-only variant
+  /// keeps its natural width.
+  static double textContentWidth(BuildContext context, List<String> labels) {
+    final theme = AcademyTheme.of(context);
+    var width = theme.paddings.compactTabBar.left * 2;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: theme.textTheme.tabText),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      width +=
+          painter.width.ceilToDouble() +
+          _CompactTabMetrics.horizontalPadding * 2;
+      painter.dispose();
+    }
+    return width;
+  }
+
   static double bottomObstructionOf(BuildContext context) =>
       academyChromeBottomOf(context) + heightOf(context);
   @override

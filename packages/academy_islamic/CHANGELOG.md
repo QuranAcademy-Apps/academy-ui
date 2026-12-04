@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0
+
+- Azkar of a hadith carry its matn (`hadith.arabic`) with a published Russian translation where one exists (`tool/azkar_hadiths.jsonl`); their `sourceExt` is a ready-made reference and `source` may be null. References name a number for every collection.
+- 217 of 218 Hisn duas (all but the Quran-only 3-4) carry their hadith the same way (`Zikr.hadith`, `tool/hisn_hadiths.jsonl`), 123 with a published Russian translation (HadeethEnc.com, isnad.link, credited in `sourceExt`). For 49-1, 49-2, 58-2 and 59-2 it is a scholar's passage, and the credit says whose words it is.
+- Translations of matns found wrong in a re-check are not shown (`"translation": null` in the hadith tables); az 60 and Hisn 26-7 get the translation of their own hadith.
+- Owner, 2026-12-04: the translations of az 4, 6, 12 and 19 matns are shown again, corrected; «Он всё может» and the other renderings of «على كل شيء قدير» read «над каждой вещью мощен» in dua and matn translations (the Quran verses az 1008 and 1030 are left as published).
+- Owner, 2026-12-04: Hisn 126-1 is counted 7 times, 132-1 and 132-2 a hundred, as their hadiths say; «Нет божества, достойного поклонения, кроме одного лишь Аллаха… Ему принадлежит власть» in every dua translation with this formula.
+- **Breaking:** `ZikrCategory.other` («Важные азкары») is gone with its azkar; three of them stay in `hundredDua`. Remove the app's `other` cases before updating `ref`.
+- **Breaking:** «Перед сном» and «После намаза» of the Hisn are no longer chapters: the `night` and `afterSalah` collections take them over (`night` 15 azkar, `afterSalah` 11). `hisn.json` lists the added duas in `collectionDuas`; an app that builds the Hisn document itself must keep that key. 55 chapters, 209 duas in chapters.
+- `AzkarCatalog.currentId` maps a removed id to the dhikr that replaced it (`aliases` of both documents). Apply it where stored ids are read (bookmarks).
+- Content (owner's decisions, 2026-12-03): «ас-Саджда» removed from the before-sleep dua 30-12 as not authentic, al-Mulk stays, now cited by at-Tirmidhi 2891 (its virtue) and by Ibn Mas‘ud's words on reading it at night (al-Hakim 3839; al-Albani, Sahih at-Targhib 1475, hasan) instead of 3404, which names both surahs; az 26 repeats 10; az 57 gets a note that it follows the morning prayer; the dua after the azan (Hisn 17-4) ends at «الَّذِي وَعَدْتَهُ» without al-Bayhaqi's addition.
+- One way to write references (owner, 2026-12-03): «Коран: 2:255» instead of bare «Коран»; azkar get an optional `reference` read as `Zikr.sourceText` (show it instead of `sourceCodes`); Sahih Muslim by ‘Abd al-Baqi's numbers (`tool/muslim_numbers.tsv`); Albani's edition of a Sunan is not repeated beside it; one spelling per collection; hadith `sourceExt` loses the «(48/106)» page.
+- az 8 gets a note that it is also read before sleep (Ahmad 6597; al-Albani, as-Sahiha 3443), owner 2026-12-03.
+- The data was rearranged by the importers' own functions applied to the committed JSON; a full import from the pinned sources has not been run.
+
 ## 0.6.1
 
 - Up to three saved cities (`PrayerCities`, `PrayerCity`), each with its own place, table, calculation settings and shifts. `PrayerTimesService`: `cities`, `selectCity`, `addTableCity`, `addCurrentCity`, `removeCity`, `nameCity`, `selectNearestCity`.

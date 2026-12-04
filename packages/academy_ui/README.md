@@ -81,7 +81,7 @@ dependencies:
 | Действия | `AcademyButton`, `AcademyTextButton`, `AcademyIconButton`, `AcademyInfoButton`, `AcademyCompactIconButton`, `AcademyActionButton`, `AcademyPillButton` |
 | Ввод и выбор | `AcademyTextField`, `AcademyField`, `AcademyFloatingInput`, `AcademyTextFormField`, `AcademySelect`, `AcademyMultiSelect`, `AcademyAutocomplete`, `AcademySearchBar`, `AcademyExpandingSearch`, `AcademyCalendar`, `AcademyRangeCalendar`, `AcademyLineCalendar`, `AcademyDateField`, `AcademyTimeField`, `AcademyPicker`, `AcademySlider`, `AcademyStepper`, `AcademySegmentedControl`, `AcademyCheckmark` |
 | Таблицы и контейнеры | `AcademyGroupedTable`, `AcademyTableSection`, `AcademyTableHeader`, `AcademyTableBody`, `AcademyTableFooter`, `AcademyTableBadge`, `AcademyTableSeparator`, `AcademyTableSectionView`, `AcademyRow`, `AcademyValueRow`, `AcademyDivider`, `AcademyDraggableTableSection`, `AcademyDragHandle`, `AcademySurface` |
-| Навигация | `AcademyPage`, `AcademyChrome`, `AcademyChromeBar`, `AcademyChromeButton`, `AcademyChromeGroup`, `AcademyChromeCapsule`, `AcademyChromePage`, `AcademyChromeModalHeader`, `AcademyChromeFade`, `AcademyFloatingTabBar`, `AcademyTabScaffold` |
+| Навигация | `AcademyPage`, `AcademyChrome`, `AcademyChromeBar`, `AcademyChromeButton`, `AcademyChromeGroup`, `AcademyChromeCapsule`, `AcademyChromePage`, `AcademyChromeModalHeader`, `AcademyChromeFade`, `AcademyFloatingTabBar`, `AcademyScrollingTabs`, `AcademyTabScaffold` |
 | Меню и наложения | `AcademyMenuButton`, `AcademyInlineOptionMenu`, `AcademyChromeMenu`, `AcademyLazyMenu`, `AcademyMenuAnchor`, `AcademyMenu`, `AcademyMenuRow`, `AcademyMenuDisplay`, `AcademyMenuItem`, `AcademyMenuSeparator`, `AcademyPopover`, `showAcademyModal`, `showAcademySheet`, `showAcademyConfirmation`, `AcademyModalScaffold`, `AcademyModalSearch`, `AcademyModalListView`, `AcademyModalSliverView`, `AcademyModalScrollView` |
 | Данные и медиа | `AcademyStat`, `AcademyStatGroup`, `AcademyTimeline`, `AcademyTimelineItem`, `AcademyImage`, `AcademySfImage`, `AcademySfIcon`, `AcademySymbols`, `AcademyChevron` |
 | Контекстная помощь | `AcademyTooltip`, `AcademyTip`, `showAcademyTips` |
@@ -206,6 +206,12 @@ Yalla использует нейтральные символы и подсве
 (`showIcons: false`), прокрутку многих вкладок (`contentWidth`,
 `scrollController`), `maxWidth` и `AcademyTab.key`; при крупном тексте подпись
 перестаёт расти там, где не помещается, вместо многоточия (`academyFitTextScaler`).
+`AcademyScrollingTabs(labels:, index:, onChanged:)` — готовая полоса разделов
+контента на этой основе: сегменты естественной ширины, горизонтальная прокрутка,
+выбранный сегмент сам прокручивается в видимую область.
+`AcademyChromeGroup` объединяет кнопки в одну капсулу с разделителями; действие
+может открывать меню (`AcademyChromeAction.menu`) или быть включённым (`selected`).
+
 `AcademyChromeModalHeader(closeOnLeading: true, trailing: AcademyTextButton(...))`
 ставит закрытие слева, а текстовое действие при нехватке места — отдельной строкой.
 

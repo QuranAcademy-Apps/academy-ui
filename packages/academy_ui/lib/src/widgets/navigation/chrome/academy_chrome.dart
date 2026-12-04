@@ -18,6 +18,7 @@ import '../../../foundation/motion/press_scale.dart';
 import 'academy_chrome_capsule_header_row.dart';
 import 'academy_chrome_controls.dart';
 import 'academy_chrome_floating_bar.dart';
+import 'academy_chrome_menu_button.dart';
 import 'academy_chrome_metrics.dart';
 import 'academy_chrome_search_bar.dart';
 import 'academy_tabs.dart';
@@ -856,10 +857,22 @@ class AcademyChromeAction {
     this.label,
     this.onPressed, {
     this.symbolBuilder,
-  });
+    this.selected,
+  }) : menuItems = null;
+
+  /// Opens a pull-down menu; empty [items] disable the button.
+  const AcademyChromeAction.menu(this.icon, this.label, List<Widget> items)
+    : menuItems = items,
+      onPressed = null,
+      symbolBuilder = null,
+      selected = null;
   final IconData? icon;
   final String label;
   final VoidCallback? onPressed;
+  final List<Widget>? menuItems;
+
+  /// A toggled button, as [AcademyChromeButton.selected].
+  final bool? selected;
 
   /// Draws a non-symbol glyph, such as an image, in the resolved color.
   final Widget Function(BuildContext context, Color color)? symbolBuilder;
@@ -891,13 +904,22 @@ class AcademyChromeGroup extends StatelessWidget {
                   AcademyChromeTheme.colorsOf(context).border ??
                   AcademyTheme.of(context).colorScheme.outlineVariant,
             ),
-          AcademyChromeButton(
-            icon: actions[i].icon,
-            label: actions[i].label,
-            onPressed: actions[i].onPressed,
-            symbolBuilder: actions[i].symbolBuilder,
-            style: AcademyChromeStyle.none,
-          ),
+          if (actions[i].menuItems case final items?)
+            AcademyChromeMenuButton(
+              icon: actions[i].icon,
+              label: actions[i].label,
+              items: items,
+              style: AcademyChromeStyle.none,
+            )
+          else
+            AcademyChromeButton(
+              icon: actions[i].icon,
+              label: actions[i].label,
+              onPressed: actions[i].onPressed,
+              symbolBuilder: actions[i].symbolBuilder,
+              selected: actions[i].selected,
+              style: AcademyChromeStyle.none,
+            ),
         ],
       ],
     ),

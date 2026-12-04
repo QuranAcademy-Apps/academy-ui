@@ -4,7 +4,9 @@ import 'advanced_components_catalog.dart';
 import 'text_fields_catalog.dart';
 
 import 'package:academy_ui/academy_ui.dart';
+
 import 'product/product.dart';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'table_menu_examples.dart';
@@ -310,6 +312,16 @@ class _ComponentExamplesState extends State<ComponentExamples> {
                     'Поиск',
                     () => _toast('Поиск'),
                   ),
+                  AcademyChromeAction.menu(
+                    AcademySymbols.arrowUpArrowDown,
+                    'Сортировка',
+                    [
+                      AcademyMenuItem(
+                        title: 'По порядку',
+                        onPressed: () => _toast('По порядку'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -348,6 +360,17 @@ class _ComponentExamplesState extends State<ComponentExamples> {
           ],
           index: _selected ? 1 : 0,
           onChanged: (i) => setState(() => _selected = i == 1),
+        ),
+        const SizedBox(height: 16),
+        AcademyScrollingTabs(
+          labels: const [
+            'Пробуждение',
+            'Перед сном',
+            'Ночью и во сне',
+            'Дурной сон',
+          ],
+          index: _selected ? 2 : 0,
+          onChanged: (i) => setState(() => _selected = i != 0),
         ),
       ],
       CatalogSection.feedback => <Widget>[

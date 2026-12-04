@@ -8,7 +8,9 @@ class AzkarCatalog {
     required Map<ZikrCategory, List<int>> collections,
     required this.fadail,
     this.chapters = const [],
+    Map<int, int> aliases = const {},
   }) : _azkar = Map.unmodifiable(azkar),
+       _aliases = Map.unmodifiable(aliases),
        _collections = Map.unmodifiable({
          for (final entry in collections.entries)
            entry.key: List<int>.unmodifiable(entry.value),
@@ -50,19 +52,27 @@ class AzkarCatalog {
           wordGlosses: glosses(item['id'] as int),
         ),
     };
-    final chapters = <HisnChapter>[];
-    for (final item in hisn?['chapters'] as List? ?? const []) {
-      final map = item as Map<String, dynamic>;
+    /// Adds the Hisn duas of [list] to the corpus.
+    List<Zikr> addHisn(List<dynamic> list) {
       final duas = [
-        for (final dua in map['duas'] as List)
+        for (final dua in list.cast<Map<String, dynamic>>())
           Zikr.fromHisnJson(
-            dua as Map<String, dynamic>,
-            wordGlosses: glosses(Zikr.hisnId((dua)['id'] as String)),
+            dua,
+            wordGlosses: glosses(Zikr.hisnId(dua['id'] as String)),
           ),
       ];
       for (final dua in duas) {
         azkar[dua.id] = dua;
       }
+      return duas;
+    }
+
+    // Duas that only a collection lists: no chapter of their own.
+    addHisn(hisn?['collectionDuas'] as List? ?? const []);
+    final chapters = <HisnChapter>[];
+    for (final item in hisn?['chapters'] as List? ?? const []) {
+      final map = item as Map<String, dynamic>;
+      final duas = addHisn(map['duas'] as List);
       chapters.add(
         HisnChapter(
           id: map['id'] as int,
@@ -90,10 +100,18 @@ class AzkarCatalog {
           Fadl.fromJson(item as Map<String, dynamic>),
       ],
       chapters: List.unmodifiable(chapters),
+      aliases: {
+        for (final document in [json, ?hisn])
+          for (final entry
+              in (document['aliases'] as Map<String, dynamic>? ?? const {})
+                  .entries)
+            int.parse(entry.key): entry.value as int,
+      },
     );
   }
 
   final Map<int, Zikr> _azkar;
+  final Map<int, int> _aliases;
   final Map<ZikrCategory, List<int>> _collections;
   final List<Fadl> fadail;
 
@@ -111,6 +129,10 @@ class AzkarCatalog {
   Zikr? maybe(int id) => _azkar[id];
 
   Zikr zikr(int id) => _azkar[id]!;
+
+  /// The id a saved [id] stands for now: a dhikr merged into another one keeps
+  /// resolving to it. Apps apply this when they read stored ids.
+  int currentId(int id) => _aliases[id] ?? id;
 
   /// Default, editorial order of a collection.
   List<int> defaultIds(ZikrCategory category) =>

@@ -15,8 +15,13 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+# `-I` leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_format import HISN_HADITHS, add_hadiths, unify_duas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'https://github.com/shakhbanov/dua-from-sunna.git'
@@ -34,6 +39,17 @@ TITLES = ROOT / 'tool/hisn_titles.tsv'
 # Chapter 1 is the author's preface (no supplications). Chapter 29 (morning
 # and evening) duplicates the morning and evening collections of azkar.json.
 SKIP_CHAPTERS = {1, 29}  # chapters without duas are skipped automatically
+
+# One place per situation (Zikro, 2026-12-03): the collections «Перед сном» and
+# «После намаза» of azkar.json take over situations 30 and 27. A dua that
+# azkar.json already has is dropped (-> its azkar id, so saved bookmarks follow);
+# the others are written as `collectionDuas`, listed by import_azkar.py.
+COLLECTION_CHAPTERS = {27, 30}
+DUPLICATES = {
+    '27-1': 22, '27-2': 23, '27-3': 24, '27-4': 25, '27-5': 15, '27-6': 16,
+    '27-7': 17, '27-8': 14, '27-9': 26, '27-10': 57,
+    '30-1': 15, '30-2': 14, '30-3': 21, '30-11': 8,
+}
 
 _NUMBERS = {
     'два': 2, 'две': 2, 'три': 3, 'четыре': 4, 'семь': 7, 'десять': 10,
@@ -156,6 +172,9 @@ def apply_text_fixes(chapters):
         if not line.strip():
             continue
         fix = json.loads(line)
+        if 'value' in fix:  # whole-field replacement (repeats)
+            by_id[fix['id']][fix['field']] = fix['value']
+            continue
         old = by_id[fix['id']][fix['field']]
         assert old.count(fix['before']) == 1, (fix['id'], fix['field'], fix['before'])
         by_id[fix['id']][fix['field']] = old.replace(fix['before'], fix['after'])
@@ -183,6 +202,54 @@ def merge_situations(chapters):
                 duas.append({'id': dua['id'], 'title': label, **dua} if len(parts) > 1 else dua)
         result.append({'id': parts[0][1]['id'], 'title': situation, 'duas': duas})
     return result
+
+
+def hisn_id(key):
+    """`Zikr.hisnId` of the app."""
+    chapter, index = map(int, key.split('-'))
+    return 100000 + chapter * 100 + index
+
+
+def arrange(chapters):
+    """(situations, collection duas, dropped id -> replacing azkar id)."""
+    kept, collection, found = [], [], set()
+    for chapter in chapters:
+        if chapter['id'] not in COLLECTION_CHAPTERS:
+            kept.append(chapter)
+            continue
+        for dua in chapter['duas']:
+            found.add(dua['id'])
+            if dua['id'] not in DUPLICATES:
+                collection.append(dua)
+    assert set(DUPLICATES) <= found, 'source chapters 27 or 30 changed'
+    aliases = {str(hisn_id(key)): id for key, id in DUPLICATES.items()}
+    return kept, collection, aliases
+
+
+def document(chapters):
+    situations, collection, aliases = arrange(chapters)
+    duas = [d for c in situations for d in c['duas']] + collection
+    unify_duas(duas)
+    add_hadiths(duas, HISN_HADITHS)
+    return {
+        'version': 1,
+        'provenance': {
+            'title': 'Крепость мусульманина (Hisn al-Muslim), Саид аль-Кахтани',
+            'repository': 'shakhbanov/dua-from-sunna',
+            'commit': PIN,
+            'license': 'not specified upstream (see CHANGELOG 0.5.0)',
+        },
+        'chapters': situations,
+        'collectionDuas': collection,
+        'aliases': aliases,
+    }
+
+
+def write(chapters):
+    OUTPUT.write_text(
+        json.dumps(document(chapters), ensure_ascii=False, indent=1) + '\n',
+        encoding='utf-8',
+    )
 
 
 def load(repo):
@@ -247,20 +314,8 @@ def main():
     ids = [d['id'] for c in chapters for d in c['duas']]
     assert len(ids) == len(set(ids))
     assert len(chapters) >= 50, len(chapters)
-    document = {
-        'version': 1,
-        'provenance': {
-            'title': 'Крепость мусульманина (Hisn al-Muslim), Саид аль-Кахтани',
-            'repository': 'shakhbanov/dua-from-sunna',
-            'commit': PIN,
-            'license': 'not specified upstream (see CHANGELOG 0.5.0)',
-        },
-        'chapters': chapters,
-    }
-    OUTPUT.write_text(
-        json.dumps(document, ensure_ascii=False, indent=1) + '\n', encoding='utf-8'
-    )
-    print(f'Wrote {len(chapters)} chapters, {len(ids)} duas -> {OUTPUT}')
+    write(chapters)
+    print(f'Read {len(chapters)} chapters, {len(ids)} duas -> {OUTPUT}')
 
 
 if __name__ == '__main__':

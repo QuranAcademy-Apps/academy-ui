@@ -14,9 +14,14 @@ import argparse
 import hashlib
 import json
 import sqlite3
+import sys
 import tempfile
 import urllib.request
 from pathlib import Path
+
+# `-I` leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_format import add_hadiths, add_references  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = 'a9fcf2d6ae033b874473673c37b740e5a974f637'
@@ -24,9 +29,11 @@ DATABASE_SHA256 = '7bd24de861293e319ac089498489132cabec711d47be78dbaaca6be728de9
 UPSTREAM = f'https://raw.githubusercontent.com/AvocadoApps/azkar-ios/{PIN}/'
 OUTPUT = ROOT / 'assets/azkar/azkar.json'
 LICENSE_OUTPUT = ROOT / 'assets/azkar/LICENSE.azkar.txt'
+# Written by import_hisn.py, which runs first: collections list some of its duas.
+HISN = ROOT / 'assets/azkar/hisn.json'
 
 # Category order on the home screen.
-CATEGORIES = ['morning', 'evening', 'after-salah', 'night', 'other', 'hundred-dua']
+CATEGORIES = ['morning', 'evening', 'after-salah', 'night', 'hundred-dua']
 
 # Upstream ships these morning/evening azkar (ids 50-59) in `azkar` but in no
 # group, so no app screen shows them. They are added to the groups here, in
@@ -41,6 +48,26 @@ EXTRA_GROUP_AZKAR = {
 # Upstream azkar removed from a group. 10 («радыту би-Лляхи», hadith of
 # al-Munaydhir, at-Tabarani) is said in the morning only.
 DROP_GROUP_AZKAR = {'evening': [10]}
+
+# One place per situation (Zikro, 2026-12-03). Appended to a collection after
+# its own azkar; 1030xx are the «Перед сном» duas of hisn.json (Zikr.hisnId),
+# in book order, with az 8 where the book has it, so the closing dua stays last.
+COLLECTION_EXTRA = {
+    'night': [103004, 103005, 103006, 103007, 103008, 103009, 103010, 8, 103012, 103013],
+    'after-salah': [57],
+}
+# The upstream group «other» («Важные азкары») is not imported. Three of its
+# azkar are also in hundred-dua and stay there; the rest repeat a situation of
+# hisn.json and are left out: azkar id -> the hisn dua that replaces it, so
+# saved bookmarks follow.
+MERGED_GROUP = 'other'
+ALSO_IN_HUNDRED_DUA = [33, 36, 49]
+MERGED_INTO_HISN = {
+    28: '5-1', 29: '8-1', 30: '8-1', 31: '9-1', 32: '11-1', 34: '13-1',
+    35: '15-2', 37: '17-1', 38: '17-2', 39: '17-4',
+    40: '71-1', 41: '71-1', 42: '72-1', 43: '72-2', 44: '98-1', 45: '107-1',
+    46: '99-1', 47: '83-1', 48: '70-1',
+}
 
 
 def digest(data):
@@ -263,6 +290,23 @@ def add_own_azkar(azkar, groups):
     groups[EXTRA_GROUP] = groups[EXTRA_GROUP] + [z['id'] for z in extra]
 
 
+def arrange(azkar, groups):
+    """(azkar, dropped id -> replacing hisn id); updates `groups`."""
+    merged = groups.pop(MERGED_GROUP)
+    assert sorted(merged) == sorted([*MERGED_INTO_HISN, *ALSO_IN_HUNDRED_DUA]), merged
+    assert set(ALSO_IN_HUNDRED_DUA) <= set(groups['hundred-dua'])
+    for group, extra in COLLECTION_EXTRA.items():
+        assert not set(extra) & set(groups[group]), group
+        groups[group] = groups[group] + extra
+    used = {id for ids in groups.values() for id in ids}
+    assert not used & set(MERGED_INTO_HISN), used & set(MERGED_INTO_HISN)
+    aliases = {}
+    for id, key in MERGED_INTO_HISN.items():
+        chapter, index = map(int, key.split('-'))
+        aliases[str(id)] = 100000 + chapter * 100 + index
+    return [z for z in azkar if z['id'] not in MERGED_INTO_HISN], aliases
+
+
 def load(database):
     db = sqlite3.connect(database)
     db.row_factory = sqlite3.Row
@@ -309,22 +353,33 @@ def load(database):
         groups.setdefault(row['group'], []).append(row['azkar_id'])
     add_extra_azkar(groups, {z['id']: z for z in azkar})
     add_own_azkar(azkar, groups)
+    azkar, aliases = arrange(azkar, groups)
+    add_references(azkar)
+    add_hadiths(azkar)
     fadail = [
         {'text': clean(row['text']), 'source': clean(row['source'])}
         for row in db.execute('select * from fadail_ru order by id')
     ]
-    return azkar, groups, fadail
+    return azkar, groups, fadail, aliases
 
 
 def validate(document):
     ids = {z['id'] for z in document['azkar']}
     assert len(ids) == len(document['azkar'])
+    hisn = json.loads(HISN.read_text(encoding='utf-8'))
+    duas = [d for c in hisn['chapters'] for d in c['duas']] + hisn['collectionDuas']
+    hisn_ids = set()
+    for dua in duas:
+        chapter, index = map(int, dua['id'].split('-'))
+        hisn_ids.add(100000 + chapter * 100 + index)
+    assert set(document['aliases'].values()) <= hisn_ids
+    assert set(hisn['aliases'].values()) <= ids
     for z in document['azkar']:
         assert z.get('arabic') and z.get('translation'), z['id']
         assert z['repeats'] >= 1
     for category in document['categories']:
         assert category['azkarIds'], category['id']
-        assert set(category['azkarIds']) <= ids, category['id']
+        assert set(category['azkarIds']) <= ids | hisn_ids, category['id']
     assert [c['id'] for c in document['categories']] == CATEGORIES
 
 
@@ -343,7 +398,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         database = Path(temp) / 'azkar.db'
         database.write_bytes(data)
-        azkar, groups, fadail = load(database)
+        azkar, groups, fadail, aliases = load(database)
     document = {
         'version': 1,
         'provenance': {
@@ -357,6 +412,7 @@ def main():
         'categories': [{'id': c, 'azkarIds': groups[c]} for c in CATEGORIES],
         'azkar': azkar,
         'fadail': fadail,
+        'aliases': aliases,
     }
     validate(document)
     audio = sorted({z['audio'] for z in azkar if 'audio' in z})

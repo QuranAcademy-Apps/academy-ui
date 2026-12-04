@@ -10,10 +10,11 @@
   и расчёт `adhan_dart` там, где таблицы нет. `prayerSnapshot` даёт времена дня и
   ближайший намаз, `resolvePrayerMethod` — метод по региону.
 - **Азкары и дуа** — `AzkarCorpus.load` читает `assets/azkar/azkar.json`
-  (утренние, вечерние, после намаза, перед сном, 100 дуа и др.). «Крепость
+  (утренние, вечерние, после намаза, перед сном, дуа из Корана и Сунны); `import_hisn.py` запускается раньше `import_azkar.py`: подборки ссылаются на дуа «Крепости». «Крепость
   мусульманина» (`assets/azkar/hisn.json`, `HisnSection.group`; импорт —
   `tool/import_hisn.py`) загружается вместе с ним, лицензия её источника не
-  указана (CHANGELOG 0.5.0). Пословные глоссы корпуса и «Крепости» (`Zikr.wordGlosses`, `assets/azkar/words.json`)
+  указана (CHANGELOG 0.5.0). Хадис за зикром — `Zikr.hadith` (матн и
+  опубликованный перевод, `tool/azkar_hadiths.jsonl`, `tool/hisn_hadiths.jsonl`). Пословные глоссы корпуса и «Крепости» (`Zikr.wordGlosses`, `assets/azkar/words.json`)
   загружаются вместе с ним; правятся в `tool/words_ru.tsv`, затем
   `python3 -I tool/import_words.py` (падает, если у текста нет строки или число
   ячеек не равно числу слов).

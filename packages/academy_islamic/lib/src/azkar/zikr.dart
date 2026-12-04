@@ -32,6 +32,7 @@ class Zikr {
     notes: json['note'] as String?,
     narration: json['narration'] as String?,
     sourceText: json['source'] as String?,
+    hadith: Hadith._of(json),
     wordGlosses: wordGlosses,
   );
 
@@ -61,9 +62,8 @@ class Zikr {
     benefits: json['benefits'] as String?,
     notes: json['notes'] as String?,
     audio: json['audio'] as String?,
-    hadith: json['hadith'] == null
-        ? null
-        : Hadith.fromJson(json['hadith'] as Map<String, dynamic>),
+    sourceText: json['reference'] as String?,
+    hadith: Hadith._of(json),
     wordGlosses: wordGlosses,
   );
 
@@ -86,7 +86,8 @@ class Zikr {
   /// «Передают со слов…» preface of a hadith supplication.
   final String? narration;
 
-  /// Ready-made Russian reference, e.g. «аль-Бухари 6312; Муслим 2711».
+  /// Ready-made Russian reference, e.g. «аль-Бухари 6312; Муслим 2711» or
+  /// «Коран: 2:255». Show it instead of [sourceCodes] when present.
   final String? sourceText;
 
   /// Russian gloss for each word of [arabic] (see `ZikrWords.split`), from
@@ -172,6 +173,10 @@ class Hadith {
   );
 
   final String? arabic, translation, source, sourceExt;
+
+  static Hadith? _of(Map<String, dynamic> zikr) => zikr['hadith'] == null
+      ? null
+      : Hadith.fromJson(zikr['hadith'] as Map<String, dynamic>);
 }
 
 /// A virtue of remembrance shown on the home screen.

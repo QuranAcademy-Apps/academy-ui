@@ -22,7 +22,8 @@ void main() {
   test('every corpus and Hisn text has one gloss per word', () async {
     final catalog = await AzkarCorpus.load(_DiskBundle());
     final problems = <String>[];
-    expect(catalog.all.length, greaterThan(400));
+    // 170 azkar, 209 duas in chapters, 9 of collections.
+    expect(catalog.all, hasLength(388));
     {
       for (final zikr in catalog.all) {
         final id = zikr.id;

@@ -116,6 +116,29 @@ void main() {
     expect(find.byKey(glyph), findsOneWidget);
   });
 
+  testWidgets('a group action opens a menu', (tester) async {
+    var picked = false;
+    await tester.pumpWidget(
+      app(
+        AcademyChromeGroup(
+          actions: [
+            AcademyChromeAction.menu(AcademySymbols.arrowUpArrowDown, 'Сорт', [
+              AcademyMenuItem(
+                title: 'Короткие',
+                onPressed: () => picked = true,
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Сорт'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Короткие'));
+    await tester.pumpAndSettle();
+    expect(picked, isTrue);
+  });
+
   testWidgets('the back button pops and follows text direction', (
     tester,
   ) async {

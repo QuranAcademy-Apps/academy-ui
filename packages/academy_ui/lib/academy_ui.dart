@@ -67,6 +67,7 @@ export 'src/foundation/layout/academy_reflow_fit.dart';
 export 'src/widgets/navigation/chrome/academy_expanding_search.dart';
 export 'src/widgets/navigation/chrome/academy_chrome_metrics.dart';
 export 'src/widgets/navigation/chrome/academy_tabs.dart';
+export 'src/widgets/navigation/chrome/academy_scrolling_tabs.dart';
 export 'src/widgets/modal/academy_modal.dart';
 export 'src/foundation/surface/academy_surface_mask.dart'
     hide RenderModalSheetMaskedFill, ModalSheetSurfaceScope;

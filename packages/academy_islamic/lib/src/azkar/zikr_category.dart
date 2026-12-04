@@ -4,7 +4,6 @@ enum ZikrCategory {
   evening('evening'),
   afterSalah('after-salah'),
   night('night'),
-  other('other'),
   hundredDua('hundred-dua');
 
   const ZikrCategory(this.id);

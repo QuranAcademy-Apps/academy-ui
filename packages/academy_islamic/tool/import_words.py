@@ -58,10 +58,10 @@ def main():
     azkar = json.loads(AZKAR.read_text(encoding='utf-8'))
     hisn = json.loads(HISN.read_text(encoding='utf-8'))
     texts = {item['id']: item['arabic'] for item in azkar['azkar']}
-    for chapter in hisn['chapters']:
-        for dua in chapter['duas']:
-            number, index = map(int, dua['id'].split('-'))
-            texts[HISN_ID_BASE + number * 100 + index] = dua['arabic']
+    duas = [d for c in hisn['chapters'] for d in c['duas']] + hisn['collectionDuas']
+    for dua in duas:
+        number, index = map(int, dua['id'].split('-'))
+        texts[HISN_ID_BASE + number * 100 + index] = dua['arabic']
 
     out, problems = {}, []
     for zikr_id, arabic in texts.items():
