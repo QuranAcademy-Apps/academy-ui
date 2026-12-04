@@ -21,21 +21,41 @@ abstract final class ArabicTranscriber {
   /// lines open a sentence and so begin with a capital (see
   /// [sentenceStarts]); without it only the first line does, and a line
   /// after Arabic sentence punctuation.
+  ///
+  /// Pass the [translation] of the same dhikr for punctuation: when its lines
+  /// match the Arabic's, each line takes the mark its translation line ends
+  /// with (and the capitals, unless [sentenceStarts] says otherwise), and a
+  /// note to the reader in the Arabic ("(ثلاثا وثلاثين)", "(٣٤)") is shown as
+  /// the translation words it. Without it such a note is left out.
   static List<String> lines(
     String arabic,
     TranscriptionScheme scheme, {
+    String? translation,
     List<bool>? sentenceStarts,
-  }) => _lines(arabic, scheme, sentenceStarts, pauseEveryLine: true);
+  }) => _lines(
+    arabic,
+    scheme,
+    translation,
+    sentenceStarts,
+    pauseEveryLine: true,
+  );
 
-  /// The whole text as one reading, lines joined by a newline: only its very
-  /// end is read as a stop, every other line keeps its last vowel.
-  /// Capitals as in [lines].
+  /// The whole text as one reading, lines joined by a newline: its end, a
+  /// line closing a sentence and a line with a note are read as a stop, every
+  /// other line keeps its last vowel. [translation] and capitals as in
+  /// [lines].
   static String text(
     String arabic,
     TranscriptionScheme scheme, {
+    String? translation,
     List<bool>? sentenceStarts,
-  }) =>
-      _lines(arabic, scheme, sentenceStarts, pauseEveryLine: false).join('\n');
+  }) => _lines(
+    arabic,
+    scheme,
+    translation,
+    sentenceStarts,
+    pauseEveryLine: false,
+  ).join('\n');
 
   /// The non-empty, trimmed lines of a text: the unit the corpus aligns
   /// Arabic, translation and transliteration by.
@@ -62,25 +82,39 @@ abstract final class ArabicTranscriber {
   static final _bracketed = RegExp(r'\(([^()]*)\)|\[([^\[\]]*)\]');
   static final _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671]');
   static final _vowelMark = RegExp('[\u064B-\u0650\u0670]');
+  static final _marks = RegExp('[\u064B-\u065F\u0670\u0640]');
+  static final _arabicDigit = RegExp('[\u0660-\u0669]');
+
+  /// "ثلاثا وثلاثين", "أربعا", "مائة مرة": how many times to say it.
+  static final _countWord = RegExp(
+    '^و?(ثلاث|[اأ]ربع|خمس|ست|سبع|ثمان|تسع|عشر|مائة|مئة|مرة|مرات)'
+    r'(ا|ة|ين|ون)?$',
+  );
+  static final _lastBracket = RegExp(r'\([^()]*\)');
+  static final _closingMark = RegExp('([,;:.!?…])[»"”’)\\]]*\$');
 
   static List<String> _lines(
     String arabic,
     TranscriptionScheme scheme,
+    String? translation,
     List<bool>? sentenceStarts, {
     required bool pauseEveryLine,
   }) {
     final rules = schemeRules[scheme]!;
     final source = sourceLines(arabic);
+    var meaning = translation == null ? null : sourceLines(translation);
+    if (meaning?.length != source.length) meaning = null;
     final starts = sentenceStarts?.length == source.length
         ? sentenceStarts!
         : [
             for (var i = 0; i < source.length; i++)
-              i == 0 || _sentenceEnd.hasMatch(source[i - 1]),
+              i == 0 || _sentenceEnd.hasMatch((meaning ?? source)[i - 1]),
           ];
     return [
       for (final (index, line) in source.indexed)
-        _line(
+        _punctuated(
           line,
+          meaning?[index],
           rules,
           capital: starts[index],
           pause: pauseEveryLine || index == source.length - 1,
@@ -88,16 +122,53 @@ abstract final class ArabicTranscriber {
     ];
   }
 
-  /// Bracketed text is read without its brackets ("(اللَّهُمَّ)"), unless it
-  /// is an unvocalised note to the reader ("(ثلاثاً وثلاثين)"), which is
-  /// skipped.
-  static String _readable(String line) =>
-      line.replaceAllMapped(_bracketed, (m) {
-        final inner = m[1] ?? m[2]!;
-        final letters = _arabicLetter.allMatches(inner).length;
-        final vowels = _vowelMark.allMatches(inner).length;
-        return letters > 0 && vowels * 2 < letters ? ' ' : ' $inner ';
-      });
+  /// [line] read, followed by its note and the closing mark, both taken from
+  /// its translation line [meaning].
+  static String _punctuated(
+    String line,
+    String? meaning,
+    SchemeRules s, {
+    required bool capital,
+    required bool pause,
+  }) {
+    final noted = _bracketed.allMatches(line).any(_isNote);
+    final note = noted && meaning != null
+        ? _lastBracket.allMatches(meaning).map((m) => m[0]).lastOrNull
+        : null;
+    final mark = meaning == null ? null : _closingMark.firstMatch(meaning)?[1];
+    final read = _line(
+      line,
+      s,
+      capital: capital,
+      pause: pause || note != null || (meaning != null && _stops(meaning)),
+    );
+    if (read.isEmpty) return read;
+    final text = note == null ? read : '$read $note';
+    return mark == null || _closingMark.hasMatch(text) ? text : '$text$mark';
+  }
+
+  static bool _stops(String line) => _sentenceEnd.hasMatch(line);
+
+  /// A bracket that speaks to the reader rather than being part of the dhikr:
+  /// a number, count words, or unvocalised text.
+  static bool _isNote(Match m) {
+    final inner = m[1] ?? m[2]!;
+    final letters = _arabicLetter.allMatches(inner).length;
+    if (letters == 0) return _arabicDigit.hasMatch(inner);
+    if (_vowelMark.allMatches(inner).length * 2 < letters) return true;
+    return inner
+        .replaceAll(_marks, '')
+        .split(_spaces)
+        .where((word) => word.isNotEmpty)
+        .every(_countWord.hasMatch);
+  }
+
+  /// Bracketed text is read without its brackets ("(اللَّهُمَّ)"), a note to
+  /// the reader is skipped.
+  static String _readable(String line) => line.replaceAllMapped(
+    _bracketed,
+    (m) => _isNote(m) ? ' ' : ' ${m[1] ?? m[2]} ',
+  );
 
   static String _line(
     String line,

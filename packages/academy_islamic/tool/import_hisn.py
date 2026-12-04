@@ -172,8 +172,11 @@ def apply_text_fixes(chapters):
         if not line.strip():
             continue
         fix = json.loads(line)
-        if 'value' in fix:  # whole-field replacement (repeats)
-            by_id[fix['id']][fix['field']] = fix['value']
+        if 'value' in fix:  # whole-field replacement; null removes the field
+            if fix['value'] is None:
+                del by_id[fix['id']][fix['field']]
+            else:
+                by_id[fix['id']][fix['field']] = fix['value']
             continue
         old = by_id[fix['id']][fix['field']]
         assert old.count(fix['before']) == 1, (fix['id'], fix['field'], fix['before'])

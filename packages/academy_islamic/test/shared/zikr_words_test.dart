@@ -14,11 +14,11 @@ void main() {
     }
   });
 
-  test('phrases pair each line with its translation and transliteration', () {
+  test('phrases pair each line with its translation', () {
     final catalog = loadTestCatalog();
     final phrases = catalog.zikr(1).phrases!;
     expect(phrases, hasLength(9));
-    expect(phrases.first.transliteration, isNotEmpty);
+    expect(phrases.first.translation, isNotEmpty);
     // Source lines that do not line up fall back to running text.
     expect(
       Zikr(id: 0, repeats: 1, arabic: 'أ\nب', translation: 'один').phrases,

@@ -318,6 +318,69 @@ void main() {
     expect(plain(tr('اللَّهُمَّ')), 'Аллахумма');
   });
 
+  group('with the translation of the same dhikr', () {
+    String read(String arabic, String translation) => ArabicTranscriber.text(
+      arabic,
+      general,
+      translation: translation,
+    ).replaceAll(hy, '-');
+
+    test('closes each line with the mark of its translation line', () {
+      expect(
+        read(
+          'رَبَّنَا\nآتِنَا\nرَبَّنَا',
+          'Господь наш,\nдаруй нам!\nГосподь наш.',
+        ),
+        'Раббана,\nатина!\nРаббана.',
+      );
+    });
+
+    test('a line that ends a sentence is read as a stop', () {
+      const tatar = TranscriptionScheme.tatar;
+      const arabic = 'أَكْبَرُ\nرَبَّنَا';
+      String first(String translation) => ArabicTranscriber.text(
+        arabic,
+        tatar,
+        translation: translation,
+      ).split('\n').first;
+      final stopped = ArabicTranscriber.text('أَكْبَرُ', tatar);
+      final linked = ArabicTranscriber.text(arabic, tatar).split('\n').first;
+      expect(stopped, isNot(linked));
+      expect(first('Велик.\nГосподь наш'), '$stopped.');
+      expect(first('Велик,\nГосподь наш'), '$linked,');
+    });
+
+    test('shows a repetition note as the translation words it', () {
+      expect(
+        read('أَكْبَرُ (ثَلَاثًا وَثَلَاثِينَ)', 'Велик (по 33 раза).'),
+        'Акбару (по 33 раза).',
+      );
+      expect(read('أَكْبَرُ (٣٤)', 'Велик (34 раза).'), 'Акбару (34 раза).');
+      // Without a translation the note is left out, never read aloud.
+      expect(tr('أَكْبَرُ (ثَلَاثًا وَثَلَاثِينَ)'), 'Акбару');
+    });
+
+    test('bracketed words of the dhikr are still read', () {
+      expect(read('(رَبَّنَا) آتِنَا', '(Господь наш), даруй.'),
+          'Раббана атина.');
+    });
+
+    test('adds nothing when the lines do not line up', () {
+      expect(read('رَبَّنَا\nآتِنَا', 'Господь наш, даруй.'), 'Раббана\nатина');
+    });
+
+    test('phrase lines carry the same marks', () {
+      expect(
+        ArabicTranscriber.lines(
+          'رَبَّنَا\nآتِنَا',
+          general,
+          translation: '«Господь наш»,\nдаруй [нам]!',
+        ),
+        ['Раббана,', 'атина!'],
+      );
+    });
+  });
+
   group('over the whole corpus', () {
     final foreign = RegExp('[A-Za-z\\u0600-\\u06FF]');
     test(

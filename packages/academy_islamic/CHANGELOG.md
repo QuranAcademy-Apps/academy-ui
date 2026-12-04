@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- `ArabicTranscriber.lines`/`text` take an optional `translation` of the same dhikr: when the lines match, each line ends with the mark its translation line ends with, a line closing a sentence is read as a stop, and a note to the reader in the Arabic (a number or count words in brackets) is shown as the translation words it.
+- Such a note is no longer read aloud when its Arabic is vocalised (az 25 «(ثَلَاثًا وَثَلَاثِينَ)»).
+- **Breaking:** the corpus has no handwritten transliteration (`Zikr.transliteration` is null everywhere): the app generates it with `ArabicTranscriber`. `AzkarSearch` therefore no longer finds a dhikr by transliteration words.
+- Content, section 2 of the review (owner, 2026-12-05; Zikro `docs/tasks/2026-12-04-content-section2/changes.md`): Quran azkar in Kuliev's translation; Arabic, translations, word glosses, hadith matns and references corrected; nothing of our own inside an ayah; Hisn 69-1 is the wording of at-Tirmidhi 3451; az 152 and 1030 matns replaced; small errors of matn translations fixed.
+- A `"value": null` row of the Hisn text fixes removes the field. The data was changed through the importer tables; a full import from the pinned sources has not been run.
+
 ## 0.7.1
 
 - Content fixes after a second review (owner, 2026-12-04): az 112 is counted 10 times and az 127 three, as their matns say; az 80 ends before «وَارْفَعْنِي», which its hadith does not have.

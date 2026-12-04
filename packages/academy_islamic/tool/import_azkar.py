@@ -85,24 +85,11 @@ def clean(value):
     value = value.strip()
     return value or None
 
-# Upstream breaks Arabic, translation and transliteration into different
+# Upstream breaks Arabic and translation into different
 # numbers of lines for these azkar, which disables «Умный перенос» (one block
 # per source line). Re-broken here so the lines match one to one. Only line
 # breaks change: the words must stay identical (checked in `apply_line_fixes`).
 LINE_FIXES = {
-    4: {
-        'transliteration': (
-            "Асбахна ва асбаха-ль-мульку ли-Лляхи\n"
-            "ва-ль-хамду ли-Лляхи,\n"
-            "ля иляха илля Ллаху вахда-ху ля шарикя ля-ху,\n"
-            "ля-ху-ль-мульку ва ля-ху-ль-хамду\n"
-            "ва хуа ааля кулли шайин кадирун.\n"
-            "Рабби, ас'алю-кя хайра ма фи хаза-ль-йауми ва хайра ма ба'да-ху\n"
-            "ва а'узу би-кя мин шарри ма фи хаза-ль-йауми ва шарри ма ба'да-ху!\n"
-            "Рабби, а'узу би-кя мин аль-кясали ва суи-ль-кибари,\n"
-            "Рабби, а'узу би-кя мин 'азабин фи-н-нари ва 'азабин фи-ль-кабри!"
-        ),
-    },
     8: {
         'translation': (
             "O Аллах, Знающий сокрытое и явное,\n"
@@ -124,39 +111,6 @@ LINE_FIXES = {
             "О Аллах, никто не лишит того, что Ты даровал,\n"
             "и никто не дарует того, чего Ты лишил,\n"
             "и бесполезным пред Тобой окажется богатство обладающего богатством."
-        ),
-    },
-    24: {
-        'transliteration': (
-            "Ля иляха илля Ллаху\n"
-            "вахда-ху ля шарика ля-ху.\n"
-            "Ля-ху ль-мульку ва ля-ху ль-хамду\n"
-            "ва хуа ‘аля кулли шай’ин кадир.\n\n"
-            "Ля хауля ва ля куввата илля би-Лляхи\n\n"
-            "ля иляха илля Ллаху\n"
-            "ва ля на‘буду илля иййа-ху.\n"
-            "Ля-ху н-ни‘мату ва ля-ху ль-фадлю\n"
-            "ва ля-ху с-сана’у ль-хасан.\n\n"
-            "Ля иляха илля Ллаху мухлисына ля-ху д-дина\n"
-            "ва ляу кяриха ль-кафирун!"
-        ),
-    },
-    25: {
-        'transliteration': (
-            "Субхана-Ллах, Альхамду ли-Ллях, Аллаху акбар (по 33 раза).\n\n"
-            "Ля иляха илля-Ллаху вахдаху\n"
-            "ля шарика ля-х(у),\n"
-            "Ля-ху-ль-мульку, ва ля-ху-ль-хамду\n"
-            "ва хува 'аля кулли щай'ин къадир!"
-        ),
-    },
-    26: {
-        'transliteration': (
-            "Ля иляха илля-Ллаху\n"
-            "вахдаху ля шарика ля-х(у),\n"
-            "Ля-ху-ль-мульку, ва ля-ху-ль-хамду\n"
-            "юхйи ва юмиту\n"
-            "ва хува 'аля кулли щай'ин къадир!"
         ),
     },
     36: {
@@ -256,19 +210,22 @@ def number_verses(azkar):
         z['arabic'] = '\n'.join(lines)
 
 
-# Corrections of `fadail_ru`: (source, before, after); `before` occurs once.
-FADAIL_FIXES = [
-    ('Коран, 7:205', 'Поминай Аллаха', 'Поминай своего Господа'),
-    ('Коран, 7:205', 'и не громко', 'и негромко'),
-]
+# Quotes of `fadail_ru` replaced whole (Zikro
+# docs/tasks/2026-12-04-content-section2): old source -> (text, source).
+FADAIL_REPLACED = {
+    '«Фаваид», Ибн Каййим': (
+        'Потребность раба в том, чтобы прибегать к защите этими двумя сурами '
+        '(„аль-Фаляк“ и „ан-Нас“), больше, чем его потребность в дыхании, еде, '
+        'питье и одежде.',
+        '«Бадаи‘ аль-фаваид», Ибн Каййим',
+    ),
+}
 
 
 def fix_fadail(fadail):
     by_source = {f['source']: f for f in fadail}
-    for source, before, after in FADAIL_FIXES:
-        text = by_source[source]['text']
-        assert text.count(before) == 1, (source, before)
-        by_source[source]['text'] = text.replace(before, after)
+    for source, (text, new_source) in FADAIL_REPLACED.items():
+        by_source[source].update(text=text, source=new_source)
     return fadail
 
 
@@ -338,7 +295,7 @@ def load(database):
     azkar = []
     for row in db.execute(
         'select a.id, a.repeats, a.source, a.text, a.hadith, a.type, '
-        'r.title, r.text as translation, r.benefits, r.notes, r.transliteration, '
+        'r.title, r.text as translation, r.benefits, r.notes, '
         'au.link as audio '
         'from azkar a join azkar_ru r on r.id = a.id '
         'left join audios au on au.id = a.audio_id order by a.id'
@@ -351,7 +308,6 @@ def load(database):
             'title': clean(row['title']),
             'arabic': clean(row['text']),
             'translation': clean(row['translation']),
-            'transliteration': clean(row['transliteration']),
             'benefits': clean(row['benefits']),
             'notes': clean(row['notes']),
             'audio': clean(row['audio']),
