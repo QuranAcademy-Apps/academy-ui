@@ -33,12 +33,19 @@ void main() {
   });
 
   test('a translation found wrong is hidden together with its credit', () {
-    for (final id in [33, 85, 103, 121, 143]) {
+    for (final id in [33, 103, 121, 143]) {
       final hadith = catalog.zikr(id).hadith!;
       expect(hadith.arabic, isNotNull, reason: '$id');
       expect(hadith.translation, isNull, reason: '$id');
       expect(hadith.sourceExt ?? '', isNot(contains('Перевод')), reason: '$id');
     }
+  });
+
+  test('a hidden translation is replaced only by a trusted publisher', () {
+    expect(
+      catalog.zikr(85).hadith!.sourceExt,
+      matches(RegExp(r'Перевод: (asar-forum\.com|hadis\.uk)$')),
+    );
   });
 
   test('a translation fixed by the owner is shown', () {

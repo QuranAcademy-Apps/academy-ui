@@ -82,7 +82,7 @@ void main() {
 
   test('a translation found wrong is hidden together with its credit', () {
     const keys = [
-      '12-2', '22-1', '30-9', '30-13', '36-2', '72-1', '98-1', '98-2',
+      '12-2', '30-9', '30-13', '36-2', '72-1', '98-1', '98-2',
       '131-1', '132-5', //
     ];
     for (final key in keys) {
@@ -94,7 +94,7 @@ void main() {
   });
 
   test('a hidden translation is replaced only by a trusted publisher', () {
-    for (final key in ['18-3', '21-4', '25-1', '26-11', '65-1']) {
+    for (final key in ['18-3', '21-4', '22-1', '25-1', '26-11', '65-1']) {
       expect(
         dua(key).hadith!.sourceExt,
         matches(RegExp(r'Перевод: (asar-forum\.com|hadis\.uk)$')),

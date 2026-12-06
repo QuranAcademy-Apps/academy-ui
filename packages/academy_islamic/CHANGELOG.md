@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- 14 more matn translations from asar-forum.com (5) and hadis.uk (9): az78, az79, az82, az85, az1035, h7-1, h22-1, h56-1, h58-3, h59-2, h74-1, h101-1, h114-1, h115-1 (10 new, 4 replacing hidden or doubtful ones). Footnote marks are dropped. 63 duas still have no matn translation.
+
 ## 0.8.1
 
 - Matn translations of 89 azkar and Hisn duas taken from asar-forum.com (79) and hadis.uk (10): 70 new, 19 replace doubtful ones. The text is a verbatim slice of the publisher's page, credited in `sourceExt` («Перевод: asar-forum.com|hadis.uk»); footnote marks are dropped. 73 duas still have no matn translation.
