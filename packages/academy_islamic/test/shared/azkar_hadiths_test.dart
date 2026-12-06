@@ -54,6 +54,16 @@ void main() {
     expect(catalog.zikr(71).translation, contains('над каждой вещью мощен'));
   });
 
+  test('footnote marks of the publisher are not carried over', () {
+    for (final zikr in catalog.all) {
+      expect(
+        zikr.hadith?.translation ?? '',
+        isNot(matches(RegExp(r'\(\*+\)|\[\d+\]'))),
+        reason: '${zikr.id}',
+      );
+    }
+  });
+
   test('no matn or translation is garbled', () {
     for (final zikr in catalog.all) {
       final text = '${zikr.hadith?.arabic} ${zikr.hadith?.translation}';

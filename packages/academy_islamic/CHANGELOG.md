@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Matn translations of 89 azkar and Hisn duas taken from asar-forum.com (79) and hadis.uk (10): 70 new, 19 replace doubtful ones. The text is a verbatim slice of the publisher's page, credited in `sourceExt` («Перевод: asar-forum.com|hadis.uk»); footnote marks are dropped. 73 duas still have no matn translation.
+
 ## 0.8.0
 
 - `ArabicTranscriber.lines`/`text` take an optional `translation` of the same dhikr: when the lines match, each line ends with the mark its translation line ends with, a line closing a sentence is read as a stop, and a note to the reader in the Arabic (a number or count words in brackets) is shown as the translation words it.

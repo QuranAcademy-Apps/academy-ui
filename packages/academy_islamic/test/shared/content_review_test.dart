@@ -27,7 +27,7 @@ void main() {
       final evening = matn.indexOf('المصير');
       expect(morning, isNonNegative, reason: '$id');
       expect(evening, greaterThan(morning), reason: '$id');
-      expect(zikr.hadith!.translation, isNull, reason: '$id');
+      expect(zikr.hadith!.sourceExt, endsWith('asar-forum.com'), reason: '$id');
     }
   });
 

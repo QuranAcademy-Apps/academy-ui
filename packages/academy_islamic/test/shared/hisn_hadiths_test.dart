@@ -48,10 +48,10 @@ void main() {
   });
 
   test('a matn without a published translation has none', () {
-    final hadith = dua('3-3').hadith!;
+    final hadith = dua('14-3').hadith!;
     expect(hadith.arabic, isNotNull);
     expect(hadith.translation, isNull);
-    expect(hadith.sourceExt, 'ат-Тирмизи 3401');
+    expect(hadith.sourceExt, isNot(contains('Перевод')));
   });
 
   test('a collection-only dua carries its matn too', () {
@@ -77,13 +77,13 @@ void main() {
       expect(dua(key).hadith?.arabic, isNotNull, reason: key);
     }
     expect(dua('55-1').hadith!.translation, contains('Умм Саляма'));
-    expect(dua('42-3').hadith!.translation, isNull);
+    expect(dua('42-3').hadith!.translation, contains('Абу Зумайль'));
   });
 
   test('a translation found wrong is hidden together with its credit', () {
     const keys = [
-      '12-2', '18-3', '21-4', '22-1', '25-1', '26-11', '30-9', '30-13',
-      '36-2', '65-1', '72-1', '98-1', '98-2', '131-1', '132-5', //
+      '12-2', '22-1', '30-9', '30-13', '36-2', '72-1', '98-1', '98-2',
+      '131-1', '132-5', //
     ];
     for (final key in keys) {
       final hadith = dua(key).hadith!;
@@ -91,6 +91,17 @@ void main() {
       expect(hadith.translation, isNull, reason: key);
       expect(hadith.sourceExt, isNot(contains('Перевод')), reason: key);
     }
+  });
+
+  test('a hidden translation is replaced only by a trusted publisher', () {
+    for (final key in ['18-3', '21-4', '25-1', '26-11', '65-1']) {
+      expect(
+        dua(key).hadith!.sourceExt,
+        matches(RegExp(r'Перевод: (asar-forum\.com|hadis\.uk)$')),
+        reason: key,
+      );
+    }
+    expect(dua('25-1').hadith!.translation, contains('благословение на Ибрахима'));
   });
 
   test('the matn matches what its translation says', () {
