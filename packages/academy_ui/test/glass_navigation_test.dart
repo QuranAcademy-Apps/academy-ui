@@ -81,6 +81,23 @@ void main() {
     });
   }
 
+  testWidgets('an opaque glass blurs nothing behind it', (tester) async {
+    await tester.pumpWidget(
+      const AcademyApp(
+        chromeMaterial: AcademyChromeMaterial(glassDensity: 1),
+        home: Center(
+          child: AcademyChrome(
+            style: AcademyChromeStyle.glass,
+            child: SizedBox.square(dimension: 44),
+          ),
+        ),
+      ),
+    );
+    final filter = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
+    expect(filter.enabled, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('high contrast replaces glass with the opaque surface', (
     tester,
   ) async {

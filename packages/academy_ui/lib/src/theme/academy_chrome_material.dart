@@ -12,7 +12,8 @@ class AcademyChromeMaterial {
     this.reducedFill,
     this.reducedBorder,
     this.backdropBlurSigma = 18,
-  });
+    this.glassDensity = .94,
+  }) : assert(glassDensity >= 0 && glassDensity <= 1);
 
   /// Fill of the gradient style; default: chromeGradientStart to chromeGradientEnd.
   final Gradient? fill;
@@ -34,4 +35,8 @@ class AcademyChromeMaterial {
 
   /// Blur of a chrome that frosts over live content.
   final double backdropBlurSigma;
+
+  /// Opacity of the glass style fill. At 1 the content behind is neither seen
+  /// nor blurred, which spares a backdrop pass on every frame it moves.
+  final double glassDensity;
 }

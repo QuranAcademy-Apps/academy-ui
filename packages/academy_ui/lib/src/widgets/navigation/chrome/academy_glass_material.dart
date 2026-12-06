@@ -109,15 +109,11 @@ class AcademyGlassMaterial extends StatelessWidget {
           ),
           Positioned.fill(
             child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _GlassStrokePainter(
-                    radius: radius,
-                    dark: dark,
-                    rim: colors.glassRim,
-                    edge: colors.glassEdge,
-                  ),
-                ),
+              child: _GlassRim(
+                radius: radius,
+                dark: dark,
+                rim: colors.glassRim,
+                edge: colors.glassEdge,
               ),
             ),
           ),
@@ -126,6 +122,51 @@ class AcademyGlassMaterial extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The edge light, rasterized once. Its 17 to 25 strokes would otherwise be
+/// drawn again on every frame the screen moves: Impeller has no raster cache,
+/// so a [RepaintBoundary] alone does not spare that.
+class _GlassRim extends StatefulWidget {
+  const _GlassRim({
+    required this.radius,
+    required this.dark,
+    required this.rim,
+    required this.edge,
+  });
+  final double radius;
+  final bool dark;
+  final Color? rim, edge;
+
+  @override
+  State<_GlassRim> createState() => _GlassRimState();
+}
+
+class _GlassRimState extends State<_GlassRim> {
+  final _snapshot = SnapshotController(allowSnapshotting: true);
+
+  @override
+  void dispose() {
+    _snapshot.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SnapshotWidget(
+    // A snapshot ignores repaints of its child: a new look needs a new one.
+    key: ValueKey((widget.radius, widget.dark, widget.rim, widget.edge)),
+    controller: _snapshot,
+    autoresize: true,
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _GlassStrokePainter(
+        radius: widget.radius,
+        dark: widget.dark,
+        rim: widget.rim,
+        edge: widget.edge,
+      ),
+    ),
+  );
 }
 
 /// Reference captures are 144 DPI (2 image pixels per logical point).

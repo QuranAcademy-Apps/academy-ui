@@ -456,6 +456,7 @@ class AcademyChrome extends StatelessWidget {
       return AcademyGlassMaterial(
         radius: radius ?? AcademyTheme.of(context).radii.chrome,
         blurSigma: blurSigma,
+        density: material.glassDensity,
         child: child,
       );
     }
