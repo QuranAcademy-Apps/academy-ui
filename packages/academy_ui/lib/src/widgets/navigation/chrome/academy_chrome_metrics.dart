@@ -7,7 +7,9 @@ import '../../../foundation/layout/academy_text_metrics.dart';
 
 // Ported from Quran's app_chrome_bar_metrics.dart and floating_chrome_insets.dart.
 const academyChromeBarHeight = AcademyTokens.target;
-const academyChromeContentGap = AcademyTokens.space;
+/// Equals the fade under the bar (16 in [AcademyPage]): content starts where
+/// the fade ends instead of inside it.
+const academyChromeContentGap = AcademyTokens.space * 2;
 const academyChromeEdgeInset = 8.0;
 
 /// Space above and below the row of a capsule modal header, equal to its sides.
