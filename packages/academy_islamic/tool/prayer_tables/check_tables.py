@@ -41,7 +41,10 @@ def main(path):
     if len(ids) != len(set(ids)):
         errors.append("duplicate ids")
     year = doc["year"]
+    mains = {c["id"] for c in cities if "variantOf" not in c}
     for c in cities:
+        if "variantOf" in c and (c["variantOf"] not in mains or c.get("dataKind") != "calculated"):
+            errors.append(f"{c['name']}: a variant must be calculated and point to a main place")
         name = c["name"]
         if c.get("dataKind") not in KINDS:
             errors.append(f"{name}: dataKind {c.get('dataKind')!r}")

@@ -354,6 +354,32 @@ void main() {
       await repository.load();
       expect(repository.nearest(here)?.id, 'calc');
     });
+
+    test('a second timetable of a place is never picked by itself', () async {
+      final repository = build([
+        PrayerTablePlace.fromJson({
+          'id': 'town-1',
+          'name': 'Town 1',
+          'kind': 'calculated',
+          'source': 's',
+          'lat': here.latitude,
+          'lon': here.longitude,
+          'file': 'cities/002.json',
+          'rev': 'r',
+          'start': '2026-01-01',
+          'days': 1,
+          'variantOf': 'town',
+        }),
+        _place(
+          id: 'town',
+          location: north(3),
+          kind: PrayerTableKind.unverified,
+        ),
+      ]);
+      await repository.load();
+      expect(repository.nearest(here)?.id, 'town');
+      expect(repository.place('town-1')?.variantOf, 'town');
+    });
   });
 
   group('automatic table', () {

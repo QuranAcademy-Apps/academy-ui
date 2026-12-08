@@ -2,7 +2,7 @@
 """Cut the big tables file into what the app loads.
 
 Reads  tool/prayer_tables/sources/namaz-times-cities-2026.json  (the source of
-truth, not bundled) and  tool/prayer_tables/sources/coordinates.json  and writes
+truth, not bundled), coordinates.json and regions.json (same folder) and writes
 
   assets/prayer_tables/index.json          one entry per place (≈ 60 KB)
   assets/prayer_tables/cities/NNN.json      {"t": [minutes after midnight, six
@@ -20,6 +20,9 @@ APP = Path(__file__).resolve().parents[2]
 DATA = APP / "assets/prayer_tables"
 SOURCE = APP / "tool/prayer_tables/sources/namaz-times-cities-2026.json"
 COORDINATES = APP / "tool/prayer_tables/sources/coordinates.json"
+# id -> region shown under the name («Чечня»); every place is in Russia.
+REGIONS = APP / "tool/prayer_tables/sources/regions.json"
+COUNTRY = "Россия"
 
 
 def minutes(text):
@@ -27,16 +30,22 @@ def minutes(text):
     return int(hours) * 60 + int(mins)
 
 
+def sort_name(place):
+    return place["name"].lower().replace("ё", "е")
+
+
 def main():
     doc = json.load(open(SOURCE, encoding="utf-8"))
     coordinates = json.load(open(COORDINATES, encoding="utf-8"))
+    regions = json.load(open(REGIONS, encoding="utf-8"))
     out = DATA / "cities"
     if out.exists():
         shutil.rmtree(out)
     out.mkdir()
     places, skipped = [], []
-    for place in sorted(doc["cities"], key=lambda c: c["name"].lower().replace("ё", "е")):
-        where = coordinates.get(place["id"])
+    # Main places first: adding a variant renumbers no existing file.
+    for place in sorted(doc["cities"], key=lambda c: ("variantOf" in c, sort_name(c))):
+        where = coordinates.get(place.get("variantOf", place["id"]))
         if not where:
             skipped.append(place["name"])
             continue
@@ -50,13 +59,17 @@ def main():
             "name": place["name"],
             "kind": place["dataKind"],
             "source": place["source"]["name"],
+            "country": COUNTRY,
+            "region": regions[place["id"]],
             "lat": where["lat"],
             "lon": where["lon"],
             "file": file,
             "rev": hashlib.sha1(text.encode()).hexdigest()[:8],
             "start": place["coverageStart"],
             "days": len(place["days"]),
+            **({"variantOf": place["variantOf"]} if "variantOf" in place else {}),
         })
+    places.sort(key=sort_name)
     index = {"schemaVersion": 1, "year": doc["year"], "places": places}
     (DATA / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

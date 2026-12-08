@@ -2068,5 +2068,385 @@
   },
   "dataKind": "calculated",
   "basis": "local-method"
+ },
+ "агрыз-1": {
+  "name": "Агрыз 1",
+  "original": {
+   "name": "sajda.com (метод: Агрыз)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-agryz/583983",
+   "sha256": "5fc359adf038f863d9ef6d0f829bfb4a289492c817d36e5cd219cbbd8f8fb14e"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "азнакаево-1": {
+  "name": "Азнакаево 1",
+  "original": {
+   "name": "sajda.com (метод: Азнакаево)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-aznakayevo/580062",
+   "sha256": "63fb41c4e91e68c63b7745e7054b3595dce7ef1368d179361ad2fc2c5fcbc900"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "аксубаево-1": {
+  "name": "Аксубаево 1",
+  "original": {
+   "name": "sajda.com (метод: Аксубаево)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-aksubayevo/583583",
+   "sha256": "fa86caf848ff13ea5a63ecfa901776f9c9f980e477621d2ffc60cd6d669399da"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "актаныш-1": {
+  "name": "Актаныш 1",
+  "original": {
+   "name": "sajda.com (метод: Актаныш)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-aktanysh/583578",
+   "sha256": "67b31217f01edde95d8ead853c54d04744353e582a95f3ec4b159e94278f82e1"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "алексеевское-1": {
+  "name": "Алексеевское 1",
+  "original": {
+   "name": "sajda.com (метод: Алеексеевское)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-alekseyevskoye/582775",
+   "sha256": "d0ec3d68e448596910d2aad36ec514af3e10faf00493ac131b045de1a1430b6a"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "альметьевск-1": {
+  "name": "Альметьевск 1",
+  "original": {
+   "name": "sajda.com (метод: Альметьевск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-al-met-yevsk/582432",
+   "sha256": "c4b0cb879ee657029361b66ede1283c15023aee28ac0da8b5a6c272ef1b7d24e"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "астрахань-1": {
+  "name": "Астрахань 1",
+  "original": {
+   "name": "sajda.com (метод: Астрахань)",
+   "url": "https://sajda.com/ru/prayer-times/russia/astrakhan-oblast-astrakhan/580497",
+   "sha256": "5d544e131dbf5185ab76cd402b9e8e2aa242b72f4fa947ffd29788691bdf82c0"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "баксан-1": {
+  "name": "Баксан 1",
+  "original": {
+   "name": "sajda.com (метод: ДУМ РФ)",
+   "url": "https://sajda.com/ru/prayer-times/russia/kabardino-balkariya-republic-baksan/579574",
+   "sha256": "f3dfd88acf51502053acd0708d01e8da4417aa9e76b982fd676a5db1464152e3"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "бугульма-1": {
+  "name": "Бугульма 1",
+  "original": {
+   "name": "sajda.com (метод: Бугульма)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-bugulma/571170",
+   "sha256": "85963c8ea371d6b1b203e92fbd81651f80555efb894c6678fcc39281a0523c5e"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "дербент-1": {
+  "name": "Дербент 1",
+  "original": {
+   "name": "sajda.com (метод: Дагестанские Огни)",
+   "url": "https://sajda.com/ru/prayer-times/russia/dagestan-derbent/566532",
+   "sha256": "808636932368bc9936833a005b2661e05a250fa2f16c88fbe1405a71f1ceaff6"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "екатеринбург-1": {
+  "name": "Екатеринбург 1",
+  "original": {
+   "name": "sajda.com (метод: Екатеринбург)",
+   "url": "https://sajda.com/ru/prayer-times/russia/sverdlovsk-oblast-yekaterinburg/1486209",
+   "sha256": "dde5426f9cbf0c8f2f3026dc12b171c886534874fe21102c323835e5e74d76ca"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "ижевск-1": {
+  "name": "Ижевск 1",
+  "original": {
+   "name": "sajda.com (метод: Ижевск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/udmurtiya-republic-izhevsk/554840",
+   "sha256": "d4dc137dd63df4af89f7ac87facbbe0856c85b8ea10d1e2f8b4100550c54c918"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "йошкар-ола-1": {
+  "name": "Йошкар-Ола 1",
+  "original": {
+   "name": "sajda.com (метод: Йошкар-Ола)",
+   "url": "https://sajda.com/ru/prayer-times/russia/mariy-el-republic-yoshkar-ola/466806",
+   "sha256": "66c558ae90f96270ba9f9470e7f99df3721c58e7eae78c14307fc328c9d5d5c4"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "казань-1": {
+  "name": "Казань 1",
+  "original": {
+   "name": "sajda.com (метод: Казань)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-kazan/551487",
+   "sha256": "4733974f4f385422a0ff88894a2bdf424f2e62442c3f91c0352295bd6904dd1b"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "краснодар-1": {
+  "name": "Краснодар 1",
+  "original": {
+   "name": "sajda.com (метод: Краснодар)",
+   "url": "https://sajda.com/ru/prayer-times/russia/krasnodar-krai-krasnodar/542420",
+   "sha256": "bd1bfad8a11ad52eabed659a9d66f309e660d5ac30b11a273404f4692c882ed2"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "курган-1": {
+  "name": "Курган 1",
+  "original": {
+   "name": "sajda.com (метод: Курган)",
+   "url": "https://sajda.com/ru/prayer-times/russia/kurgan-oblast-kurgan/1501321",
+   "sha256": "14f1173033e6a4335d71e8d821409a1575d852bccde632484c2f080578f218cc"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "лениногорск-1": {
+  "name": "Лениногорск 1",
+  "original": {
+   "name": "sajda.com (метод: Лениногорск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-leninogorsk/536162",
+   "sha256": "37985d609c5adbed705c7eba775e2c9e1dbc0955f1769debef224fcd17f76616"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "магас-1": {
+  "name": "Магас 1",
+  "original": {
+   "name": "sajda.com (метод: Назрань)",
+   "url": "https://sajda.com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064",
+   "sha256": "33f439e569afccf127ef96d4e3efa6169cb2b16ae1bf435cb93d064e5013c1de"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable, copied from ingushetia-nazran"
+ },
+ "набережные-челны-1": {
+  "name": "Набережные Челны 1",
+  "original": {
+   "name": "sajda.com (метод: Набережные Челны)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-naberezhnyye-chelny/523750",
+   "sha256": "2b0cd841427c149ca780ce4372bb07470230c525bd6a7c80ca3f8ddedd689f28"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "ingushetia-nazran-1": {
+  "name": "Назрань 1",
+  "original": {
+   "name": "sajda.com (метод: Назрань)",
+   "url": "https://sajda.com/ru/prayer-times/russia/ingushetiya-republic-nazran/523064",
+   "sha256": "33f439e569afccf127ef96d4e3efa6169cb2b16ae1bf435cb93d064e5013c1de"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "нижнекамск-1": {
+  "name": "Нижнекамск 1",
+  "original": {
+   "name": "sajda.com (метод: Нижнекамск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-nizhnekamsk/521118",
+   "sha256": "5595c0bd350334f0c524464d38a4e7c669fa36d8ae66b5b94456d9d1540db816"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "нижний-новгород-1": {
+  "name": "Нижний Новгород 1",
+  "original": {
+   "name": "sajda.com (метод: Нижний Новгород)",
+   "url": "https://sajda.com/ru/prayer-times/russia/nizhny-novgorod-oblast-nizhniy-novgorod/520555",
+   "sha256": "9278822ed809e52d77945122493200f3721dfcee8b497b2550aedfedd56a14bd"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "новосибирск-1": {
+  "name": "Новосибирск 1",
+  "original": {
+   "name": "sajda.com (метод: Новосибирск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/novosibirsk-oblast-novosibirsk/1496747",
+   "sha256": "4aefa99b40633060151d783d0d2c1408b04e1159f08b1392f3e06d086d576980"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "оренбург-1": {
+  "name": "Оренбург 1",
+  "original": {
+   "name": "sajda.com (метод: Оренбург)",
+   "url": "https://sajda.com/ru/prayer-times/russia/orenburg-oblast-orenburg/515003",
+   "sha256": "069f24e0783e58a628bb6ffcf6097b421868a4c7838df4e5240d1e2ee70f4b83"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "пенза-1": {
+  "name": "Пенза 1",
+  "original": {
+   "name": "sajda.com (метод: Пенза)",
+   "url": "https://sajda.com/ru/prayer-times/russia/penza-oblast-penza/511565",
+   "sha256": "98270325b1500fc31913c115752bd5cba443995e62c8bcdc36f98e1ed11ccb56"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "прохладный-1": {
+  "name": "Прохладный 1",
+  "original": {
+   "name": "sajda.com (метод: ДУМ РФ)",
+   "url": "https://sajda.com/ru/prayer-times/russia/kabardino-balkariya-republic-prokhladnyy/504935",
+   "sha256": "7ab665783da5ef94310c5cd13490f3f06eb21884788bdc987eee1b81af629354"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "ростов-на-дону-1": {
+  "name": "Ростов-на-Дону 1",
+  "original": {
+   "name": "sajda.com (метод: Ростов-на-Дону)",
+   "url": "https://sajda.com/ru/prayer-times/russia/rostov-rostov-on-don/501175",
+   "sha256": "54d34864156e286f71656cfd6614ac98a056b450eeff8e7d0b9ce025e7e073ef"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "самара-1": {
+  "name": "Самара 1",
+  "original": {
+   "name": "sajda.com (метод: Самара)",
+   "url": "https://sajda.com/ru/prayer-times/russia/samara-oblast-samara/499099",
+   "sha256": "67b4eef3eda50aedad22f0bf8912171b17e76391eeeb60dd83324a6ace4f4b0d"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "санкт-петербург-1": {
+  "name": "Санкт-Петербург 1",
+  "original": {
+   "name": "sajda.com (метод: Санкт-Петербург)",
+   "url": "https://sajda.com/ru/prayer-times/russia/st-petersburg-saint-petersburg/498817",
+   "sha256": "d95796a8137bbee3075eb800826a5cd7cb43f6c33972c133f5a968e30aa639c1"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "саратов-1": {
+  "name": "Саратов 1",
+  "original": {
+   "name": "sajda.com (метод: Саратов)",
+   "url": "https://sajda.com/ru/prayer-times/russia/saratov-oblast-saratov/498677",
+   "sha256": "e13b38f36902b70fb2d68d1f41bd32afc1202f13a9ba4cdcba0eedf0de6c2aea"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "сочи-1": {
+  "name": "Сочи 1",
+  "original": {
+   "name": "sajda.com (метод: Сочи)",
+   "url": "https://sajda.com/ru/prayer-times/russia/krasnodar-krai-sochi/491422",
+   "sha256": "c7822aebb9211ba50fb081540b627b4ffebc2d5bc16b9bd3148616e45581bc05"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "ставрополь-1": {
+  "name": "Ставрополь 1",
+  "original": {
+   "name": "sajda.com (метод: Ставрополь)",
+   "url": "https://sajda.com/ru/prayer-times/russia/stavropol-kray-stavropol/487846",
+   "sha256": "1857998cb16e45c4acc59aee2d61e53beca4bd07e80a654afd28675e0b57b486"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "сунжа-1": {
+  "name": "Сунжа 1",
+  "original": {
+   "name": "sajda.com (метод: ДУМ РФ)",
+   "url": "https://sajda.com/ru/prayer-times/russia/ingushetiya-republic-sunzha/515083",
+   "sha256": "d752b1f1418573570e8350526dcb7d97f272c572a17cb34fcdff8aa40d899c2d"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "ульяновск-1": {
+  "name": "Ульяновск 1",
+  "original": {
+   "name": "sajda.com (метод: Ульяновск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/ulyanovsk/479123",
+   "sha256": "50d4e3c2f4c1633cb79fbe46f8669b2ef6711a8b1b0396f2400466f41420cd15"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "хабаровск-1": {
+  "name": "Хабаровск 1",
+  "original": {
+   "name": "sajda.com (метод: Хабаровск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/khabarovsk/2022890",
+   "sha256": "44ef0ff87c36760e7aabd095c65b4ed1c27dfb40fac3c400e2145b3ba0766aab"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "чебоксары-1": {
+  "name": "Чебоксары 1",
+  "original": {
+   "name": "sajda.com (метод: Чебоксары)",
+   "url": "https://sajda.com/ru/prayer-times/russia/chuvash-republic-cheboksary/569696",
+   "sha256": "5cf04cca6bcdb0364986bc9bfdf29f08fc9df64cf3a01c2d913877b21eb25ea2"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "челябинск-1": {
+  "name": "Челябинск 1",
+  "original": {
+   "name": "sajda.com (метод: Челябинск)",
+   "url": "https://sajda.com/ru/prayer-times/russia/chelyabinsk/1508291",
+   "sha256": "6c9c3ae9dce5df48d56e1c25ac17f5f2d27f0d5be34202a6fbd5c72796e0ceb3"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
+ },
+ "чистополь-1": {
+  "name": "Чистополь 1",
+  "original": {
+   "name": "sajda.com (метод: Чи́стополь)",
+   "url": "https://sajda.com/ru/prayer-times/russia/tatarstan-republic-chistopol/567990",
+   "sha256": "f27e792e9b9c082dce46f014dc3577faa698a88873337d325e62d596dbade01e"
+  },
+  "dataKind": "calculated",
+  "basis": "second-timetable"
  }
 }

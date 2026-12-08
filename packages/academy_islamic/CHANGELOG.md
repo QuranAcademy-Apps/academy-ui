@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3
+
+- `duhaTimes(DayTimes)`: the Duha prayer window (sunrise + 15 min … Dhuhr − 10 min).
+- Second timetables of a town («Магас 1», 38 places): `PrayerTablePlace.variantOf`; `PrayerTablesRepository.nearest` never picks them.
+- `PrayerTablePlace.country` / `region` («Россия», «Чечня») for the city picker; set by name in `tool/prayer_tables/sources/regions.json` (namesakes checked by coordinates), written by `build_app_tables.py`.
+
 ## 0.8.2
 
 - 14 more matn translations from asar-forum.com (5) and hadis.uk (9): az78, az79, az82, az85, az1035, h7-1, h22-1, h56-1, h58-3, h59-2, h74-1, h101-1, h114-1, h115-1 (10 new, 4 replacing hidden or doubtful ones). Footnote marks are dropped. 63 duas still have no matn translation.

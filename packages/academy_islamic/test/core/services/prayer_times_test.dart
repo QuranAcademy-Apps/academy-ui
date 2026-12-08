@@ -25,6 +25,20 @@ void main() {
     expect([...times]..sort(), times);
   });
 
+  test('Duha opens after sunrise and closes before Dhuhr', () {
+    final times = dayTimes(settings, _makkah, noon);
+    final duha = duhaTimes(times);
+    expect(
+      duha.start.difference(times[DayMoment.sunrise]!),
+      const Duration(minutes: duhaAfterSunrise),
+    );
+    expect(
+      times[DayMoment.dhuhr]!.difference(duha.end),
+      const Duration(minutes: duhaBeforeDhuhr),
+    );
+    expect(duha.start.isBefore(duha.end), isTrue);
+  });
+
   test('hanafi Asr is later than the standard one', () {
     final standard = prayerDay(settings, _makkah, noon)[Prayer.asr]!;
     final hanafi = prayerDay(

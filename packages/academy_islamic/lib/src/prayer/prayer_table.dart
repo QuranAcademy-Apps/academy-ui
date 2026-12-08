@@ -32,6 +32,9 @@ class PrayerTablePlace {
     required this.revision,
     required this.start,
     required this.days,
+    this.variantOf,
+    this.country = '',
+    this.region = '',
   });
 
   factory PrayerTablePlace.fromJson(Map<String, dynamic> json) {
@@ -49,6 +52,9 @@ class PrayerTablePlace {
       revision: json['rev'] as String,
       start: DateTime.utc(start.year, start.month, start.day),
       days: json['days'] as int,
+      variantOf: json['variantOf'] as String?,
+      country: json['country'] as String? ?? '',
+      region: json['region'] as String? ?? '',
     );
   }
 
@@ -69,6 +75,15 @@ class PrayerTablePlace {
   /// First covered calendar day (UTC midnight, only the date is meaningful).
   final DateTime start;
   final int days;
+
+  /// The id of the main entry of the same town when this is a second timetable
+  /// of it («Магас 1»). The user picks it by hand; «automatic» never does.
+  final String? variantOf;
+
+  /// Where the place is, as shown under its name: «Россия», «Чечня». Empty when
+  /// the index does not say.
+  final String country;
+  final String region;
 
   @override
   bool operator ==(Object other) =>

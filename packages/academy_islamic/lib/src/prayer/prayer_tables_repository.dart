@@ -33,12 +33,14 @@ class PrayerTablesRepository {
 
   /// The table to use at [location]: among the places within
   /// [nearestRadiusKm] an official table beats a calculated one and that
-  /// beats an unverified one; within one kind the nearest wins. Null when
-  /// nothing is near.
+  /// beats an unverified one; within one kind the nearest wins. Second
+  /// timetables of a town ([PrayerTablePlace.variantOf]) are never picked.
+  /// Null when nothing is near.
   PrayerTablePlace? nearest(PrayerLocation location) {
     PrayerTablePlace? best;
     var bestDistance = double.infinity;
     for (final place in _places) {
+      if (place.variantOf != null) continue;
       final distance = place.location.distanceKmTo(location);
       if (distance > nearestRadiusKm) continue;
       final better =

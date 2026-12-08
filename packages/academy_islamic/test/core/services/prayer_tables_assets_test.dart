@@ -61,4 +61,31 @@ void main() {
       ['05:53', '08:14', '12:00', '13:34', '15:22', '17:19'],
     );
   });
+
+  test('«Магас 1» is a second timetable next to the Muftiate one', () async {
+    final places = await source.loadIndex();
+    final main = places.firstWhere((p) => p.name == 'Магас');
+    final second = places.firstWhere((p) => p.name == 'Магас 1');
+    expect(second.variantOf, main.id);
+    expect(second.kind, PrayerTableKind.calculated);
+    final repository = PrayerTablesRepository(source);
+    await repository.load();
+    expect(repository.nearest(second.location)?.id, main.id);
+    final day = (await source.loadTable(second))!.day(DateTime(2026, 12, 6))!;
+    expect(
+      [for (final m in DayMoment.values) day[m]!.hour * 60 + day[m]!.minute],
+      [346, 440, 718, 847, 986, 1071],
+    );
+  });
+
+  test('every place says where it is; a second timetable shares it', () async {
+    final places = await source.loadIndex();
+    expect(places.every((p) => p.country == 'Россия' && p.region.isNotEmpty),
+        isTrue);
+    PrayerTablePlace named(String name) =>
+        places.firstWhere((p) => p.name == name);
+    expect(named('Грозный').region, 'Чечня');
+    expect(named('Агрыз').region, 'Татарстан');
+    expect(named('Агрыз 1').region, 'Татарстан');
+  });
 }

@@ -12,6 +12,16 @@ typedef DayTimes = Map<DayMoment, DateTime>;
 /// The night between a day's Maghrib and the next Fajr.
 typedef NightTimes = ({DateTime middle, DateTime lastThird});
 
+/// The window of the Duha prayer of one day.
+typedef DuhaTimes = ({DateTime start, DateTime end});
+
+/// Minutes after sunrise when the Duha prayer begins (the sun is a spear's
+/// length high).
+const duhaAfterSunrise = 15;
+
+/// Minutes before Dhuhr when the Duha prayer ends (the sun is at its zenith).
+const duhaBeforeDhuhr = 10;
+
 /// What Home shows at a moment: a day and the prayer coming next.
 class PrayerSnapshot {
   const PrayerSnapshot({
@@ -223,6 +233,17 @@ NightTimes nightTimes(
     lastThird: night.lastThirdOfTheNight.toLocal(),
   );
 }
+
+/// The Duha prayer window of a day with these [times]: shifts and published
+/// tables are already in them.
+DuhaTimes duhaTimes(DayTimes times) => (
+  start: times[DayMoment.sunrise]!.add(
+    const Duration(minutes: duhaAfterSunrise),
+  ),
+  end: times[DayMoment.dhuhr]!.subtract(
+    const Duration(minutes: duhaBeforeDhuhr),
+  ),
+);
 
 /// Bearing to the Kaaba in degrees clockwise from true north.
 double qiblaBearing(PrayerLocation location) =>
