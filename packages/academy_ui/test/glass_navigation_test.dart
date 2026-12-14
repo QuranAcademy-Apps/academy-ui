@@ -2,7 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:academy_ui/academy_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show BackdropFilterLayer, RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 // Navigation design ported from Yalla: tinted glass chrome, neutral tab
@@ -82,6 +83,71 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('glass fill tracks the theme density without enabling blur', (
+    tester,
+  ) async {
+    const chrome = Center(
+      child: AcademyChrome(child: SizedBox.square(dimension: 44)),
+    );
+    for (final density in [.94, 1.0, .8]) {
+      await tester.pumpWidget(
+        AcademyApp(
+          home: AcademyChromeTheme(
+            style: .glass,
+            blurSigma: 0,
+            glassDensity: density,
+            child: chrome,
+          ),
+        ),
+      );
+
+      expect(find.byType(BackdropFilter), findsNothing);
+      final fill = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(AcademyGlassMaterial),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final gradient = (fill.decoration as BoxDecoration).gradient!;
+      expect(gradient.colors.map((color) => color.a), everyElement(density));
+    }
+
+    final theme = tester.widget<AcademyChromeTheme>(
+      find.ancestor(
+        of: find.byType(AcademyChrome),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is AcademyChromeTheme && widget.blurSigma == 0,
+        ),
+      ),
+    );
+    final wrapped = theme.wrap(
+      tester.element(find.byType(AcademyChrome)),
+      chrome,
+    );
+    expect((wrapped as AcademyChromeTheme).glassDensity, .8);
+  });
+
+  testWidgets('an opaque glass fill skips blur and retains the rim cache', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const AcademyApp(
+        home: AcademyChromeTheme(
+          style: .glass,
+          glassDensity: 1,
+          child: Center(
+            child: AcademyChrome(child: SizedBox.square(dimension: 44)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(tester.layers.whereType<BackdropFilterLayer>(), isEmpty);
+    expect(find.byType(SnapshotWidget), findsOneWidget);
+  });
 
   testWidgets('glass reuses its rim raster and skips intermediate sizes', (
     tester,

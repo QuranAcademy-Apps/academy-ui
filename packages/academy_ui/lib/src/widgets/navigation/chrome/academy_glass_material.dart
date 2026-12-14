@@ -32,8 +32,8 @@ class _MaterialClipper extends CustomClipper<RSuperellipse> {
       radius != old.radius || dark != old.dark;
 }
 
-/// Near-opaque tinted glass: soft backdrop blur, top/bottom edge light and an
-/// outside shadow. Used by [AcademyChromeStyle.glass] navigation surfaces only.
+/// Tinted glass with edge light, an outside shadow and optional backdrop blur.
+/// Used by [AcademyChromeStyle.glass] navigation surfaces.
 class AcademyGlassMaterial extends StatelessWidget {
   const AcademyGlassMaterial({
     super.key,
@@ -57,6 +57,29 @@ class AcademyGlassMaterial extends StatelessWidget {
         : dark
         ? const [Color(0xFF313233), Color(0xFF313233), Color(0xFF313233)]
         : const [Color(0xFFF6F6F6), Color(0xFFF6F6F6), Color(0xFFFFFFFF)];
+    final fillSurface = LayoutBuilder(
+      builder: (context, bounds) {
+        final circular = bounds.maxWidth <= bounds.maxHeight * 1.1;
+        final localFill = customFill == null && !dark && circular
+            ? const [Color(0xFFF8F8F8), Color(0xFFF8F8F8), Color(0xFFFFFFFF)]
+            : fill;
+        final stops = !dark && circular
+            ? const [0.0, .4, 1.0]
+            : const [0.0, .18, .86];
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: localFill
+                  .map((c) => c.withValues(alpha: opacity))
+                  .toList(),
+              stops: stops,
+            ),
+          ),
+        );
+      },
+    );
     return _OutsideShadow(
       radius: radius,
       dark: dark,
@@ -73,38 +96,15 @@ class AcademyGlassMaterial extends StatelessWidget {
           Positioned.fill(
             child: ClipRSuperellipse(
               clipper: _MaterialClipper(radius, dark),
-              child: BackdropFilter(
-                // A fully opaque fill hides every backdrop pixel. Preserve the
-                // accepted near-opaque material; only skip an invisible filter.
-                enabled: opacity < 1 && blurSigma > 0,
-                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final circular = bounds.maxWidth <= bounds.maxHeight * 1.1;
-                    final localFill = customFill == null && !dark && circular
-                        ? const [
-                            Color(0xFFF8F8F8),
-                            Color(0xFFF8F8F8),
-                            Color(0xFFFFFFFF),
-                          ]
-                        : fill;
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: localFill
-                              .map((c) => c.withValues(alpha: opacity))
-                              .toList(),
-                          stops: !dark && circular
-                              ? const [0, .4, 1]
-                              : const [0, .18, .86],
-                        ),
+              child: opacity < 1 && blurSigma > 0
+                  ? BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: blurSigma,
+                        sigmaY: blurSigma,
                       ),
-                    );
-                  },
-                ),
-              ),
+                      child: fillSurface,
+                    )
+                  : fillSurface,
             ),
           ),
           Positioned.fill(

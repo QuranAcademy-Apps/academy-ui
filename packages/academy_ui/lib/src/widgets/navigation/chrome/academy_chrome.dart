@@ -157,18 +157,24 @@ class AcademyChromeTheme extends InheritedTheme {
     required this.style,
     required super.child,
     this.blurSigma = 20,
+    this.glassDensity = .94,
     double? blurToneStrength,
     this.tabBarDensity = AcademyTabBarDensity.standard,
     this.colors,
     this.reduceTransparency = false,
   }) : blurToneStrength =
            blurToneStrength ?? AcademyTokens.chromeBlurToneStrength,
+       assert(glassDensity >= 0 && glassDensity <= 1),
        assert(
          blurToneStrength == null ||
              blurToneStrength >= 0 && blurToneStrength <= 1,
        );
   final AcademyChromeStyle style;
   final double blurSigma;
+
+  /// Fill opacity for glass chrome. A density of 1 blocks the backdrop.
+  final double glassDensity;
+
   final double blurToneStrength;
   final AcademyTabBarDensity tabBarDensity;
 
@@ -187,6 +193,7 @@ class AcademyChromeTheme extends InheritedTheme {
   bool updateShouldNotify(AcademyChromeTheme oldWidget) =>
       style != oldWidget.style ||
       blurSigma != oldWidget.blurSigma ||
+      glassDensity != oldWidget.glassDensity ||
       blurToneStrength != oldWidget.blurToneStrength ||
       tabBarDensity != oldWidget.tabBarDensity ||
       colors != oldWidget.colors ||
@@ -195,6 +202,7 @@ class AcademyChromeTheme extends InheritedTheme {
   Widget wrap(BuildContext context, Widget child) => AcademyChromeTheme(
     style: style,
     blurSigma: blurSigma,
+    glassDensity: glassDensity,
     blurToneStrength: blurToneStrength,
     tabBarDensity: tabBarDensity,
     colors: colors,
@@ -454,6 +462,7 @@ class AcademyChrome extends StatelessWidget {
     if (style == AcademyChromeStyle.glass && !highContrast) {
       return AcademyGlassMaterial(
         radius: radius ?? AcademyTheme.of(context).radii.chrome,
+        density: appearance?.glassDensity ?? .94,
         blurSigma: blurSigma,
         child: child,
       );
