@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:academy_ui/academy_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -80,6 +82,96 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('glass reuses its rim raster and skips intermediate sizes', (
+    tester,
+  ) async {
+    final images = <ui.Image>[];
+    final onCreate = ui.Image.onCreate;
+    ui.Image.onCreate = (image) {
+      onCreate?.call(image);
+      images.add(image);
+    };
+    addTearDown(() => ui.Image.onCreate = onCreate);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pumpGlass(
+      double width, {
+      double x = 0,
+      Color? rim,
+      double radius = 22,
+    }) => tester.pumpWidget(
+      _app(
+        Center(
+          child: Transform.translate(
+            offset: Offset(x, 0),
+            child: AcademyChrome(
+              radius: radius,
+              child: SizedBox(width: width, height: 44),
+            ),
+          ),
+        ),
+        colors: AcademyChromeColors(glassRim: rim),
+      ),
+    );
+
+    await pumpGlass(44);
+    expect(images, isEmpty);
+    await tester.pump();
+    expect(images.map((image) => image.width), [44]);
+
+    await pumpGlass(44, x: 16);
+    await pumpGlass(44, x: 32);
+    expect(images, hasLength(1));
+    expect(images.first.debugDisposed, isFalse);
+
+    await pumpGlass(65);
+    await pumpGlass(95);
+    await pumpGlass(120);
+    expect(images, hasLength(1));
+    expect(images.first.debugDisposed, isTrue);
+    await tester.pump();
+    expect(images.map((image) => image.width), [44, 120]);
+
+    await pumpGlass(120, rim: const Color(0xFFFFDA85));
+    expect(images.last.debugDisposed, isTrue);
+    await tester.pump();
+    await pumpGlass(120, rim: const Color(0xFFFFDA85), radius: 16);
+    expect(images.last.debugDisposed, isTrue);
+    await tester.pump();
+    expect(images.map((image) => image.width), [44, 120, 120, 120]);
+
+    tester.view.devicePixelRatio = 2;
+    await tester.pump();
+    expect(images.map((image) => image.width), [44, 120, 120, 120, 240]);
+    await tester.pumpWidget(const SizedBox());
+    expect(images.every((image) => image.debugDisposed), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bare glass material paints without MediaQuery', (tester) async {
+    await tester.pumpWidget(
+      RawView(
+        view: tester.view,
+        child: AcademyTheme(
+          data: academyTheme(Brightness.light),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: AcademyGlassMaterial(
+                blurSigma: 0,
+                child: SizedBox.square(dimension: 44),
+              ),
+            ),
+          ),
+        ),
+      ),
+      wrapWithView: false,
+    );
+    expect(find.byType(SnapshotWidget), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('high contrast replaces glass with the opaque surface', (
     tester,

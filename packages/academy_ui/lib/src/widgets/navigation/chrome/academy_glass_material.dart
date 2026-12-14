@@ -109,21 +109,91 @@ class AcademyGlassMaterial extends StatelessWidget {
           ),
           Positioned.fill(
             child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _GlassStrokePainter(
-                    radius: radius,
-                    dark: dark,
-                    rim: colors.glassRim,
-                    edge: colors.glassEdge,
-                  ),
-                ),
+              child: _GlassRim(
+                radius: radius,
+                dark: dark,
+                rim: colors.glassRim,
+                edge: colors.glassEdge,
               ),
             ),
           ),
           child,
         ],
       ),
+    );
+  }
+}
+
+/// Rasterizes the rim strokes independently of the background and controls.
+class _GlassRim extends StatefulWidget {
+  const _GlassRim({
+    required this.radius,
+    required this.dark,
+    required this.rim,
+    required this.edge,
+  });
+
+  final double radius;
+  final bool dark;
+  final Color? rim;
+  final Color? edge;
+
+  @override
+  State<_GlassRim> createState() => _GlassRimState();
+}
+
+class _GlassRimState extends State<_GlassRim> {
+  final _snapshot = SnapshotController(allowSnapshotting: true);
+  Key? _pendingKey;
+  Key? _readyKey;
+
+  @override
+  void dispose() {
+    _snapshot.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rim = CustomPaint(
+      size: Size.infinite,
+      painter: _GlassStrokePainter(
+        radius: widget.radius,
+        dark: widget.dark,
+        rim: widget.rim,
+        edge: widget.edge,
+      ),
+    );
+    if (MediaQuery.maybeDevicePixelRatioOf(context) == null) return rim;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final key = ValueKey((
+          constraints.biggest,
+          widget.radius,
+          widget.dark,
+          widget.rim,
+          widget.edge,
+        ));
+        if (_readyKey == key) {
+          _pendingKey = null;
+          return SnapshotWidget(key: key, controller: _snapshot, child: rim);
+        }
+
+        // Expanding controls paint the rim live until its geometry settles.
+        // Snapshotting every intermediate size would add a raster pass per tick.
+        if (_pendingKey != key) {
+          _pendingKey = key;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _pendingKey != key) return;
+            setState(() {
+              _readyKey = key;
+              _pendingKey = null;
+            });
+          });
+        }
+        return rim;
+      },
     );
   }
 }
