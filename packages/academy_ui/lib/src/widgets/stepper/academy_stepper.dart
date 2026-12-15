@@ -14,7 +14,9 @@ class AcademyStepper extends StatelessWidget {
     this.min = 0,
     this.max = 10,
     this.wide = false,
-  }) : onDecrease = null,
+    this.label,
+  }) : assert(!wide || label == null),
+       onDecrease = null,
        onIncrease = null,
        centered = false,
        color = null,
@@ -32,6 +34,7 @@ class AcademyStepper extends StatelessWidget {
        min = 0,
        max = 0,
        wide = false,
+       label = null,
        onChanged = _ignoreChange,
        _actions = true;
 
@@ -39,6 +42,10 @@ class AcademyStepper extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback? onDecrease, onIncrease;
   final bool centered;
+
+  /// A localized value between two circular buttons. Provide a bounded width for
+  /// longer labels. This option is separate from the fixed-size [wide] style.
+  final String? label;
 
   /// A 112 x 44 row accessory with the 94 x 32 pill at its end; the larger
   /// minus target reaches the row's text gap (Yalla, Quran AppStepper).
@@ -69,15 +76,27 @@ class AcademyStepper extends StatelessWidget {
         onIncrease: value < max ? () => onChanged(value + 1) : null,
       );
     }
+    final theme = AcademyTheme.of(context);
+    Widget glyph(IconData icon, bool enabled) => IgnorePointer(
+      child: MediaQuery.withNoTextScaling(
+        child: AcademySfIcon(
+          icon,
+          size: AcademyTheme.of(context).sizes.stepperIcon,
+          boxSize: 17,
+          color: tint.withValues(alpha: enabled ? 1 : .35),
+        ),
+      ),
+    );
     Widget hit(bool increase) {
       final enabled = increase ? value < max : value > min;
       return SizedBox(
-        width: 48,
+        width: label == null ? 48 : 44,
+        height: label == null ? null : 44,
         child: Semantics(
           label: increase
               ? AcademyLocalizations.of(context).increase
               : AcademyLocalizations.of(context).decrease,
-          value: '$value',
+          value: label ?? '$value',
           excludeSemantics: true,
           onTap: enabled
               ? () {
@@ -96,22 +115,47 @@ class AcademyStepper extends StatelessWidget {
                     onChanged(value + (increase ? 1 : -1));
                   }
                 : null,
-            child: const SizedBox.expand(),
+            child: label == null
+                ? const SizedBox.expand()
+                : Center(
+                    child: Container(
+                      height: 24,
+                      width: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tint.withValues(alpha: .10),
+                        shape: BoxShape.circle,
+                      ),
+                      child: glyph(
+                        increase ? theme.icons.plus : theme.icons.minus,
+                        enabled,
+                      ),
+                    ),
+                  ),
           ),
         ),
       );
     }
 
-    Widget glyph(IconData icon, bool enabled) => IgnorePointer(
-      child: MediaQuery.withNoTextScaling(
-        child: AcademySfIcon(
-          icon,
-          size: AcademyTheme.of(context).sizes.stepperIcon,
-          boxSize: 17,
-          color: tint.withValues(alpha: enabled ? 1 : .35),
-        ),
-      ),
-    );
+    if (label case final text?) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          hit(false),
+          Flexible(
+            child: ExcludeSemantics(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyDetail.copyWith(color: tint),
+              ),
+            ),
+          ),
+          hit(true),
+        ],
+      );
+    }
     return SizedBox(
       width: 96,
       height: 44,
@@ -125,9 +169,7 @@ class AcademyStepper extends StatelessWidget {
               height: 32,
               decoration: BoxDecoration(
                 color: tint.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(
-                  AcademyTheme.of(context).radii.stepper,
-                ),
+                borderRadius: BorderRadius.circular(theme.radii.stepper),
               ),
             ),
           ),

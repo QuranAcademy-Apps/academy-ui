@@ -58,6 +58,8 @@ class AcademyModalContentInsets extends InheritedWidget {
 /// [moveAboveKeyboard] false keeps the sheet where it rests and leaves the
 /// keyboard inset in the content's MediaQuery (a hand-made keyboard layout);
 /// combine it with [expandOnFocus] false.
+/// [placement] center limits the panel to the available viewport and uses
+/// one resting position. It keeps slide and swipe dismissal.
 Future<T?> showAcademyModal<T>(
   BuildContext context, {
   String? title,
@@ -77,11 +79,13 @@ Future<T?> showAcademyModal<T>(
   bool header = true,
   bool moveAboveKeyboard = true,
   bool useRootNavigator = false,
+  AcademyModalPlacement placement = AcademyModalPlacement.bottom,
   RouteSnapshotMode backgroundSnapshotMode =
       RouteSnapshotMode.animatingAndScrolling,
   bool clipContent = true,
 }) {
   assert(headerFadeExtent >= 0 && headerFadeExtent.isFinite);
+  final centered = placement == AcademyModalPlacement.center;
   final initial =
       initialDetent ??
       (initiallyExpanded
@@ -95,34 +99,41 @@ Future<T?> showAcademyModal<T>(
     isDismissible: dismissible,
     enableDrag: enableDrag,
     moveAboveKeyboard: moveAboveKeyboard,
+    placement: placement,
+    backgroundColor: centered && grouped
+        ? AcademyTheme.of(context).scaffoldBackgroundColor
+        : null,
     backgroundSnapshotMode: backgroundSnapshotMode,
-    snappingConfig: modalSheetSnappingConfig(
-      context: context,
-      detents: detents,
-      initialDetent: initial,
-      autoHeight: autoHeight,
-    ),
-    builder: (sheetContext) => LandscapeModalSheetFrame(
-      child: SizedBox(
-        height: modalSheetRouteHeight(sheetContext),
-        child: CaptureModalSheetController(
-          child: _ModalHost(
-            title: title,
-            headerBehavior: headerBehavior,
-            headerFadeExtent: headerFadeExtent,
-            grouped: grouped,
-            header: header,
-            clipContent: clipContent,
-            builder: builder,
-            restingDetent: initial,
+    snappingConfig: centered
+        ? SheetSnappingConfig.full
+        : modalSheetSnappingConfig(
+            context: context,
+            detents: detents,
+            initialDetent: initial,
             autoHeight: autoHeight,
-            expandOnFocus: expandOnFocus,
-            nestedNavigation: nestedNavigation,
-            close: (result) => Navigator.of(sheetContext).pop<T>(result as T?),
           ),
-        ),
-      ),
-    ),
+    builder: (sheetContext) {
+      final host = _ModalHost(
+        title: title,
+        headerBehavior: headerBehavior,
+        headerFadeExtent: headerFadeExtent,
+        grouped: grouped,
+        header: header,
+        clipContent: clipContent,
+        builder: builder,
+        restingDetent: initial,
+        autoHeight: autoHeight,
+        expandOnFocus: expandOnFocus,
+        manageDetents: !centered,
+        nestedNavigation: nestedNavigation,
+        close: (result) => Navigator.of(sheetContext).pop<T>(result as T?),
+      );
+      final content = SizedBox(
+        height: modalSheetRouteHeight(sheetContext),
+        child: centered ? host : CaptureModalSheetController(child: host),
+      );
+      return centered ? content : LandscapeModalSheetFrame(child: content);
+    },
   );
 }
 
@@ -201,6 +212,7 @@ class _ModalHost extends StatefulWidget {
     required this.nestedNavigation,
     this.autoHeight,
     required this.expandOnFocus,
+    required this.manageDetents,
     required this.headerBehavior,
     required this.headerFadeExtent,
     required this.grouped,
@@ -216,6 +228,7 @@ class _ModalHost extends StatefulWidget {
   final bool nestedNavigation;
   final double? autoHeight;
   final bool expandOnFocus;
+  final bool manageDetents;
   final AcademyModalHeaderBehavior headerBehavior;
   final double headerFadeExtent;
   final bool grouped;
@@ -236,49 +249,47 @@ class _ModalHostState extends State<_ModalHost> {
   }
 
   @override
-  Widget build(BuildContext context) => _ModalFlowScope(
-    close: widget.close,
-    nestedNavigation: widget.nestedNavigation,
-    setExpansion: _setExpansion,
+  Widget build(BuildContext context) {
+    final content = widget.nestedNavigation
+        ? NavigatorPopHandler<Object?>(
+            onPopWithResult: (_) => _navigatorKey.currentState!.maybePop(),
+            child: Navigator(
+              key: _navigatorKey,
+              onGenerateRoute: (_) =>
+                  AcademyPageRoute<void>(builder: (_) => _scaffold()),
+            ),
+          )
+        : _scaffold();
+    return _ModalFlowScope(
+      close: widget.close,
+      nestedNavigation: widget.nestedNavigation,
+      setExpansion: _setExpansion,
+      headerBehavior: widget.headerBehavior,
+      headerFadeExtent: widget.headerFadeExtent,
+      grouped: widget.grouped,
+      clipContent: widget.clipContent,
+      child: widget.manageDetents
+          ? ModalDetentFocus(
+              restingDetent: widget.restingDetent,
+              focusedDetent: widget.expandOnFocus
+                  ? ModalSheetDetent.full
+                  : widget.restingDetent,
+              autoHeight: widget.autoHeight,
+              keepExpanded: widget.expandOnFocus && _expandedBy.isNotEmpty,
+              child: content,
+            )
+          : content,
+    );
+  }
+
+  Widget _scaffold() => AcademyModalScaffold(
+    title: widget.title,
+    builder: widget.builder,
     headerBehavior: widget.headerBehavior,
     headerFadeExtent: widget.headerFadeExtent,
     grouped: widget.grouped,
+    header: widget.header,
     clipContent: widget.clipContent,
-    child: ModalDetentFocus(
-      restingDetent: widget.restingDetent,
-      focusedDetent: widget.expandOnFocus
-          ? ModalSheetDetent.full
-          : widget.restingDetent,
-      autoHeight: widget.autoHeight,
-      keepExpanded: widget.expandOnFocus && _expandedBy.isNotEmpty,
-      child: widget.nestedNavigation
-          ? NavigatorPopHandler<Object?>(
-              onPopWithResult: (_) => _navigatorKey.currentState!.maybePop(),
-              child: Navigator(
-                key: _navigatorKey,
-                onGenerateRoute: (_) => AcademyPageRoute<void>(
-                  builder: (_) => AcademyModalScaffold(
-                    title: widget.title,
-                    builder: widget.builder,
-                    headerBehavior: widget.headerBehavior,
-                    headerFadeExtent: widget.headerFadeExtent,
-                    grouped: widget.grouped,
-                    header: widget.header,
-                    clipContent: widget.clipContent,
-                  ),
-                ),
-              ),
-            )
-          : AcademyModalScaffold(
-              title: widget.title,
-              builder: widget.builder,
-              headerBehavior: widget.headerBehavior,
-              headerFadeExtent: widget.headerFadeExtent,
-              grouped: widget.grouped,
-              header: widget.header,
-              clipContent: widget.clipContent,
-            ),
-    ),
   );
 }
 

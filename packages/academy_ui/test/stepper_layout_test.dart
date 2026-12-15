@@ -109,6 +109,51 @@ void main() {
     expect(clicks, 1);
   });
 
+  testWidgets('localized label stays between independent controls', (
+    tester,
+  ) async {
+    var next = 0;
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        academyHost(
+          SizedBox(
+            width: 150,
+            child: AcademyStepper(
+              value: 2,
+              label: '2 мин',
+              onChanged: (i) => next = i,
+            ),
+          ),
+          direction: direction,
+          textScale: direction == TextDirection.ltr ? 1 : 2,
+        ),
+      );
+      final plus = find.bySemanticsLabel('Увеличить');
+      final minus = find.bySemanticsLabel('Уменьшить');
+      expect(tester.getSemantics(plus), isSemantics(value: '2 мин'));
+      final circles = find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle,
+      );
+      expect(circles, findsNWidgets(2));
+      expect(tester.getSize(circles.first), const Size.square(24));
+      final center = tester.getCenter(find.text('2 мин')).dx;
+      expect(center, tester.getCenter(find.byType(AcademyStepper)).dx);
+      expect(
+        tester.getCenter(plus).dx > center,
+        direction == TextDirection.ltr,
+      );
+      expect(tester.getSize(minus).width, 44);
+      expect(tester.getSize(plus).height, greaterThanOrEqualTo(44));
+      await tester.tap(plus);
+      expect(next, 3);
+      await tester.tap(minus);
+      expect(next, 1);
+    }
+  });
+
   testWidgets('wide draws the same pill and reads the value', (tester) async {
     final handle = tester.ensureSemantics();
     var value = 1;

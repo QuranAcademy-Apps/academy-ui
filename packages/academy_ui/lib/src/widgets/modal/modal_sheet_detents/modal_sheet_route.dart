@@ -212,6 +212,7 @@ Future<T?> showAcademyModalRoute<T>({
   bool onlyDragWhenScrollWasAtTop = true,
   bool clearBarrierImmediately = true,
   Duration? duration,
+  AcademyModalPlacement placement = AcademyModalPlacement.bottom,
   SheetSnappingConfig snappingConfig = SheetSnappingConfig.full,
   double overshootResistance = 100,
   // Режим снапшота фона для всех модалок: animatingAndScrolling (LOCAL PATCH в
@@ -230,6 +231,7 @@ Future<T?> showAcademyModalRoute<T>({
   bool moveAboveKeyboard = true,
 }) {
   final dismissible = isDismissible ?? true;
+  final centered = placement == AcademyModalPlacement.center;
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final sourceDirection = Directionality.of(context);
   final directionOverride =
@@ -243,6 +245,7 @@ Future<T?> showAcademyModalRoute<T>({
       : null;
   final route = _AcademySheetRoute<T>(
     settings: settings,
+    placement: placement,
     moveAboveKeyboard: moveAboveKeyboard,
     barrierColor:
         barrierColor ?? AcademyTheme.of(context).colorScheme.modalBarrier,
@@ -261,13 +264,15 @@ Future<T?> showAcademyModalRoute<T>({
     onlyDragWhenScrollWasAtTop: onlyDragWhenScrollWasAtTop,
     overshootResistance: overshootResistance,
     backgroundSnapshotMode: backgroundSnapshotMode,
-    snappingConfig: snappingConfig,
+    snappingConfig: centered ? SheetSnappingConfig.full : snappingConfig,
     child: InheritedTheme.captureAll(
       context,
       Builder(
         builder: (context) {
           Widget child = SheetBackground(
-            backgroundColor: backgroundColor ?? CupertinoColors.transparent,
+            backgroundColor: centered
+                ? CupertinoColors.transparent
+                : backgroundColor ?? CupertinoColors.transparent,
             shape:
                 shape ??
                 RoundedSuperellipseBorder(
@@ -275,7 +280,7 @@ Future<T?> showAcademyModalRoute<T>({
                     top: Radius.circular(AcademyTheme.of(context).radii.modal),
                   ),
                 ),
-            clipBehavior: clipBehavior,
+            clipBehavior: centered ? Clip.none : clipBehavior,
             child: _ModalKeyboardScope(
               moveAboveKeyboard: moveAboveKeyboard,
               child: _ModalSheetScrollInsetScope(
@@ -283,7 +288,17 @@ Future<T?> showAcademyModalRoute<T>({
                   child: Builder(
                     builder: (context) {
                       final content = builder(context);
-                      return wrapContent?.call(context, content) ?? content;
+                      final wrapped =
+                          wrapContent?.call(context, content) ?? content;
+                      return centered
+                          ? _CenteredModalSheetFrame(
+                              color:
+                                  backgroundColor ??
+                                  AcademyTheme.of(context).colorScheme.surface,
+                              dismissible: dismissible,
+                              child: wrapped,
+                            )
+                          : wrapped;
                     },
                   ),
                 ),
@@ -334,6 +349,7 @@ class _AcademySheetRoute<T> extends StupidSimpleSheetRoute<T> {
 
   _AcademySheetRoute({
     required bool moveAboveKeyboard,
+    required this.placement,
     required super.child,
     super.settings,
     required this.overshootResistance,
@@ -347,6 +363,8 @@ class _AcademySheetRoute<T> extends StupidSimpleSheetRoute<T> {
     required super.draggable,
     required super.backgroundSnapshotMode,
   }) : super(originateAboveBottomViewInset: moveAboveKeyboard);
+
+  final AcademyModalPlacement placement;
 
   @override
   final double overshootResistance;

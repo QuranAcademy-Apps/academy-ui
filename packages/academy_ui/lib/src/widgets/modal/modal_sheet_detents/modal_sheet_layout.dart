@@ -1,6 +1,78 @@
 part of '../modal_sheet_detents.dart';
 
+/// Where a sheet settles when it's fully open.
+enum AcademyModalPlacement { bottom, center }
+
 const double _landscapeTopGap = 8;
+
+class _CenteredModalSheetFrame extends StatelessWidget {
+  const _CenteredModalSheetFrame({
+    required this.child,
+    required this.color,
+    required this.dismissible,
+  });
+
+  final Widget child;
+  final Color color;
+  final bool dismissible;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      if (dismissible)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).maybePop(),
+        ),
+      SafeArea(
+        minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) => ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * .78,
+                ),
+                child: SizedBox(
+                  width: 520,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: color,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(
+                            AcademyTheme.of(context).radii.modal,
+                          ),
+                          bottom: const Radius.circular(16),
+                        ),
+                      ),
+                      shadows: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 28,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    // The static footer rounds the bottom without clipping lists.
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: ModalSheetScrollInsets(bottom: 0, child: child),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
 
 bool isLandscapeModalPresentation(BuildContext context) {
   final size = MediaQuery.sizeOf(context);

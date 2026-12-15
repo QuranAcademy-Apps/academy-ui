@@ -208,6 +208,10 @@ void setModalSheetDetentHeight({
 
   final controller = _ModalSheetControllerScope.maybeOf(context);
   if (controller == null) return;
+  if (controller is _AcademySheetRoute<dynamic> &&
+      controller.placement == AcademyModalPlacement.center) {
+    return;
+  }
 
   final routeHeight = _modalSheetRouteHeight(context);
   if (routeHeight <= 0) return;
