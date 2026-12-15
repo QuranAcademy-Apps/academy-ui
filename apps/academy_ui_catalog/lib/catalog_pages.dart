@@ -423,6 +423,17 @@ class _ComponentExamplesState extends State<ComponentExamples> {
         ),
         const SizedBox(height: 24),
         example(
+          'Степпер со значением',
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AcademyStepper(
+              value: _count,
+              label: '$_count мин',
+              onChanged: (i) => setState(() => _count = i),
+            ),
+          ),
+        ),
+        example(
           'Степпер с расширенной зоной нажатия',
           Align(
             alignment: AlignmentDirectional.centerStart,
