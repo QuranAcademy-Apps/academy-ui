@@ -1,9 +1,12 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:academy_ui/academy_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart'
-    show BackdropFilterLayer, RenderParagraph;
+    show BackdropFilterLayer, RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 
 // Navigation design ported from Yalla: tinted glass chrome, neutral tab
@@ -147,6 +150,100 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(tester.layers.whereType<BackdropFilterLayer>(), isEmpty);
     expect(find.byType(SnapshotWidget), findsOneWidget);
+  });
+
+  testWidgets('mobile opaque glass retains the original decoration', (
+    tester,
+  ) async {
+    const artworkKey = ValueKey('glass-artwork');
+    final previousPlatform = debugDefaultTargetPlatformOverride;
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<Uint8List> capture(
+      TargetPlatform platform,
+      Brightness brightness,
+      double pixelRatio,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      tester.view.devicePixelRatio = pixelRatio;
+      await tester.pumpWidget(
+        AcademyApp(
+          appearance: AcademyAppearanceController(
+            initial: AcademyAppearance(
+              mode: brightness == Brightness.dark ? .dark : .light,
+            ),
+          ),
+          home: Center(
+            child: RepaintBoundary(
+              key: artworkKey,
+              child: ColoredBox(
+                color: brightness == Brightness.dark
+                    ? const Color(0xFF20262F)
+                    : const Color(0xFFE9E6DF),
+                child: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AcademyGlassMaterial(
+                        density: 1,
+                        child: SizedBox.square(dimension: 44),
+                      ),
+                      SizedBox(width: 16),
+                      AcademyGlassMaterial(
+                        density: 1,
+                        child: SizedBox(width: 118, height: 44),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(artworkKey),
+      );
+      final pixels = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: pixelRatio);
+        final data = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        image.dispose();
+        return data.buffer.asUint8List();
+      });
+      return pixels!;
+    }
+
+    try {
+      for (final brightness in Brightness.values) {
+        for (final ratio in [2.0, 3.0]) {
+          final reference = await capture(
+            TargetPlatform.macOS,
+            brightness,
+            ratio,
+          );
+          for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+            final mobile = await capture(platform, brightness, ratio);
+            expect(mobile.length, reference.length);
+            var maxDelta = 0;
+            for (var index = 0; index < mobile.length; index++) {
+              final delta = (mobile[index] - reference[index]).abs();
+              if (delta > maxDelta) maxDelta = delta;
+            }
+            expect(
+              maxDelta,
+              lessThanOrEqualTo(4),
+              reason: '$platform $brightness @${ratio}x',
+            );
+          }
+        }
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = previousPlatform;
+    }
   });
 
   testWidgets('glass reuses its rim raster and skips intermediate sizes', (

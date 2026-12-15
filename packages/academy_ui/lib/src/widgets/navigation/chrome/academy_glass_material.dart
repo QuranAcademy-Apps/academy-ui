@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import '../../../theme/academy_theme.dart';
 
@@ -80,22 +81,78 @@ class AcademyGlassMaterial extends StatelessWidget {
         );
       },
     );
+    final clipper = _MaterialClipper(radius, dark);
+    final shadow = BoxShadow(
+      color: (colors.glassShadow ?? CupertinoColors.black).withValues(
+        alpha: dark ? .02 : .035,
+      ),
+      blurRadius: 2.5,
+      offset: const Offset(0, 1.5),
+    );
+    final rim = CustomPaint(
+      size: Size.infinite,
+      painter: _GlassStrokePainter(
+        radius: radius,
+        dark: dark,
+        rim: colors.glassRim,
+        edge: colors.glassEdge,
+      ),
+    );
+    final rimAppearance = (radius, dark, colors.glassRim, colors.glassEdge);
+    final pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context);
+
+    if (opacity == 1 &&
+        pixelRatio != null &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      // Pad the image to include the soft shadow outside the control.
+      final outset = (12 * pixelRatio).ceil() / pixelRatio;
+      return Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -outset,
+            top: -outset,
+            right: -outset,
+            bottom: -outset,
+            child: IgnorePointer(
+              child: _GlassDecorationSnapshot(
+                appearance: (rimAppearance, customFill, shadow),
+                child: Padding(
+                  padding: EdgeInsets.all(outset),
+                  child: _OutsideShadow(
+                    radius: radius,
+                    dark: dark,
+                    shadow: shadow,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRSuperellipse(clipper: clipper, child: fillSurface),
+                        rim,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      );
+    }
+
     return _OutsideShadow(
       radius: radius,
       dark: dark,
-      shadow: BoxShadow(
-        color: (colors.glassShadow ?? CupertinoColors.black).withValues(
-          alpha: dark ? .02 : .035,
-        ),
-        blurRadius: 2.5,
-        offset: const Offset(0, 1.5),
-      ),
+      shadow: shadow,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
           Positioned.fill(
             child: ClipRSuperellipse(
-              clipper: _MaterialClipper(radius, dark),
+              clipper: clipper,
               child: opacity < 1 && blurSigma > 0
                   ? BackdropFilter(
                       filter: ImageFilter.blur(
@@ -109,11 +166,9 @@ class AcademyGlassMaterial extends StatelessWidget {
           ),
           Positioned.fill(
             child: IgnorePointer(
-              child: _GlassRim(
-                radius: radius,
-                dark: dark,
-                rim: colors.glassRim,
-                edge: colors.glassEdge,
+              child: _GlassDecorationSnapshot(
+                appearance: rimAppearance,
+                child: rim,
               ),
             ),
           ),
@@ -124,25 +179,22 @@ class AcademyGlassMaterial extends StatelessWidget {
   }
 }
 
-/// Rasterizes the rim strokes independently of the background and controls.
-class _GlassRim extends StatefulWidget {
-  const _GlassRim({
-    required this.radius,
-    required this.dark,
-    required this.rim,
-    required this.edge,
+/// Caches the decoration independently of its interactive content.
+class _GlassDecorationSnapshot extends StatefulWidget {
+  const _GlassDecorationSnapshot({
+    required this.appearance,
+    required this.child,
   });
 
-  final double radius;
-  final bool dark;
-  final Color? rim;
-  final Color? edge;
+  final Object appearance;
+  final Widget child;
 
   @override
-  State<_GlassRim> createState() => _GlassRimState();
+  State<_GlassDecorationSnapshot> createState() =>
+      _GlassDecorationSnapshotState();
 }
 
-class _GlassRimState extends State<_GlassRim> {
+class _GlassDecorationSnapshotState extends State<_GlassDecorationSnapshot> {
   final _snapshot = SnapshotController(allowSnapshotting: true);
   Key? _pendingKey;
   Key? _readyKey;
@@ -155,32 +207,23 @@ class _GlassRimState extends State<_GlassRim> {
 
   @override
   Widget build(BuildContext context) {
-    final rim = CustomPaint(
-      size: Size.infinite,
-      painter: _GlassStrokePainter(
-        radius: widget.radius,
-        dark: widget.dark,
-        rim: widget.rim,
-        edge: widget.edge,
-      ),
-    );
-    if (MediaQuery.maybeDevicePixelRatioOf(context) == null) return rim;
+    if (MediaQuery.maybeDevicePixelRatioOf(context) == null) {
+      return widget.child;
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final key = ValueKey((
-          constraints.biggest,
-          widget.radius,
-          widget.dark,
-          widget.rim,
-          widget.edge,
-        ));
+        final key = ValueKey((constraints.biggest, widget.appearance));
         if (_readyKey == key) {
           _pendingKey = null;
-          return SnapshotWidget(key: key, controller: _snapshot, child: rim);
+          return SnapshotWidget(
+            key: key,
+            controller: _snapshot,
+            child: widget.child,
+          );
         }
 
-        // Expanding controls paint the rim live until its geometry settles.
+        // Expanding controls paint directly while their geometry changes.
         // Snapshotting every intermediate size would add a raster pass per tick.
         if (_pendingKey != key) {
           _pendingKey = key;
@@ -192,7 +235,7 @@ class _GlassRimState extends State<_GlassRim> {
             });
           });
         }
-        return rim;
+        return widget.child;
       },
     );
   }
