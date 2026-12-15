@@ -12,6 +12,8 @@ class PrayerTablesRepository {
 
   final PrayerTableSource _source;
   List<PrayerTablePlace> _places = const [];
+  List<PrayerTablePlace> _nearbyCandidates = const [];
+  Map<String, PrayerTablePlace> _placesById = const {};
   PrayerTable? _current;
 
   List<PrayerTablePlace> get places => _places;
@@ -25,6 +27,14 @@ class PrayerTablesRepository {
       debugPrint('Prayer tables: index not loaded: $error');
       _places = const [];
     }
+    _placesById = {for (final place in _places) place.id: place};
+    _nearbyCandidates = [
+      for (final place in _places)
+        if (place.variantOf == null &&
+            place.calculation == null &&
+            !place.manualOnly)
+          place,
+    ];
   }
 
   /// How far a table may be from the user's place to be used automatically
@@ -34,13 +44,12 @@ class PrayerTablesRepository {
   /// The table to use at [location]: among the places within
   /// [nearestRadiusKm] an official table beats a calculated one and that
   /// beats an unverified one; within one kind the nearest wins. Second
-  /// timetables of a town ([PrayerTablePlace.variantOf]) are never picked.
+  /// timetables and on-demand schedules are available for manual selection.
   /// Null when nothing is near.
   PrayerTablePlace? nearest(PrayerLocation location) {
     PrayerTablePlace? best;
     var bestDistance = double.infinity;
-    for (final place in _places) {
-      if (place.variantOf != null) continue;
+    for (final place in _nearbyCandidates) {
       final distance = place.location.distanceKmTo(location);
       if (distance > nearestRadiusKm) continue;
       final better =
@@ -55,8 +64,7 @@ class PrayerTablesRepository {
     return best;
   }
 
-  PrayerTablePlace? place(String id) =>
-      _places.where((place) => place.id == id).firstOrNull;
+  PrayerTablePlace? place(String id) => _placesById[id];
 
   /// The table of the place [id], or null when there is none.
   Future<PrayerTable?> table(String id) async {

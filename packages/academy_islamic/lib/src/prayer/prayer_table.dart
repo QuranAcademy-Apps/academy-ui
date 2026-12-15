@@ -19,6 +19,30 @@ enum PrayerTableKind {
       enumByName(values, name, unverified);
 }
 
+class PrayerTableCalculation {
+  const PrayerTableCalculation({
+    required this.method,
+    required this.asr,
+    required this.utcOffsetMinutes,
+    this.transitions = const [],
+  });
+
+  final PrayerMethod method;
+  final AsrSchool asr;
+  final int utcOffsetMinutes;
+
+  /// UTC epoch minute and the new offset in minutes at each transition.
+  final List<(int, int)> transitions;
+
+  Duration offsetAt(DateTime instant) {
+    final minute = instant.millisecondsSinceEpoch ~/ 60000;
+    for (final (from, minutes) in transitions.reversed) {
+      if (minute >= from) return Duration(minutes: minutes);
+    }
+    return Duration(minutes: utcOffsetMinutes);
+  }
+}
+
 /// One entry of the table index: where the place is and what its table is.
 @immutable
 class PrayerTablePlace {
@@ -35,10 +59,13 @@ class PrayerTablePlace {
     this.variantOf,
     this.country = '',
     this.region = '',
+    this.calculation,
+    this.manualOnly = false,
   });
 
   factory PrayerTablePlace.fromJson(Map<String, dynamic> json) {
     final start = DateTime.parse(json['start'] as String);
+    final method = json['method'] as String?;
     return PrayerTablePlace(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -55,6 +82,16 @@ class PrayerTablePlace {
       variantOf: json['variantOf'] as String?,
       country: json['country'] as String? ?? '',
       region: json['region'] as String? ?? '',
+      manualOnly: json['manualOnly'] == true,
+      calculation: method == null
+          ? null
+          : PrayerTableCalculation(
+              method: PrayerMethod.values.byName(method),
+              asr: json['hanafi'] == true
+                  ? AsrSchool.hanafi
+                  : AsrSchool.standard,
+              utcOffsetMinutes: json['utcOffsetMinutes'] as int,
+            ),
     );
   }
 
@@ -84,6 +121,8 @@ class PrayerTablePlace {
   /// the index does not say.
   final String country;
   final String region;
+  final PrayerTableCalculation? calculation;
+  final bool manualOnly;
 
   @override
   bool operator ==(Object other) =>
@@ -97,13 +136,16 @@ class PrayerTablePlace {
 /// days from [PrayerTablePlace.start].
 @immutable
 class PrayerTable {
-  PrayerTable(this.place, this._minutes) {
+  PrayerTable(this.place, this._minutes) : _calculate = null {
     if (_minutes.length != place.days * DayMoment.values.length) {
       throw FormatException(
         'Table ${place.id}: ${_minutes.length} values for ${place.days} days',
       );
     }
   }
+
+  const PrayerTable.calculated(this.place, this._calculate)
+    : _minutes = const [];
 
   factory PrayerTable.fromJson(
     PrayerTablePlace place,
@@ -115,6 +157,7 @@ class PrayerTable {
 
   /// Minutes after midnight, day after day in [DayMoment] order.
   final List<int> _minutes;
+  final Map<DayMoment, DateTime> Function(DateTime)? _calculate;
 
   /// Local times of the calendar day of [date], or null where the table does
   /// not reach. An event earlier than the one before it is after midnight
@@ -130,6 +173,8 @@ class PrayerTable {
       date.day,
     ).difference(place.start).inDays;
     if (index < 0 || index >= place.days) return null;
+    final calculate = _calculate;
+    if (calculate != null) return calculate(date);
     var carry = 0;
     int? previous;
     final times = <DayMoment, DateTime>{};

@@ -11,24 +11,25 @@ void main() {
     final places = await source.loadIndex();
     expect(places.length, greaterThan(300));
     expect(places.map((p) => p.id).toSet().length, places.length);
-    expect(places.map((p) => p.file).toSet().length, places.length);
+    final files = places.where((p) => p.calculation == null).map((p) => p.file);
+    expect(files.toSet().length, files.length);
     for (final place in places) {
       expect(
         place.location.latitude,
-        inInclusiveRange(41.0, 77.0),
+        inInclusiveRange(-90.0, 90.0),
         reason: place.name,
       );
       expect(
         place.location.longitude,
-        inInclusiveRange(19.0, 180.0),
+        inInclusiveRange(-180.0, 180.0),
         reason: place.name,
       );
-      expect(place.days, inInclusiveRange(30, 366), reason: place.name);
+      expect(place.days, inInclusiveRange(30, 731), reason: place.name);
     }
   });
 
   test(
-    'every table file loads and every day has six ascending-or-night times',
+    'each schedule loads and its boundary days have ordered times',
     () async {
       final places = await source.loadIndex();
       for (final place in places) {
@@ -80,12 +81,105 @@ void main() {
 
   test('every place says where it is; a second timetable shares it', () async {
     final places = await source.loadIndex();
-    expect(places.every((p) => p.country == 'Россия' && p.region.isNotEmpty),
-        isTrue);
+    expect(
+      places.every((p) => p.country.isNotEmpty && p.region.isNotEmpty),
+      isTrue,
+    );
     PrayerTablePlace named(String name) =>
         places.firstWhere((p) => p.name == name);
     expect(named('Грозный').region, 'Чечня');
     expect(named('Агрыз').region, 'Татарстан');
     expect(named('Агрыз 1').region, 'Татарстан');
+  });
+
+  test(
+    'Riyadh uses the city clock and does not replace automatic calculation',
+    () async {
+      final places = await source.loadIndex();
+      final riyadh = places.firstWhere((p) => p.id == 'geonames-108410');
+      final date = DateTime(2027, 1, 15);
+      final table = (await source.loadTable(riyadh))!;
+      final noon = table.day(date)![DayMoment.dhuhr]!;
+      expect(noon.year, date.year);
+      expect(noon.day, date.day);
+      expect(noon.hour, 12);
+      final repository = PrayerTablesRepository(source);
+      await repository.load();
+      expect(repository.nearest(riyadh.location), isNull);
+    },
+  );
+
+  test('polar summer and winter calculations return ordered times', () async {
+    final places = await source.loadIndex();
+    final dudinka = places.firstWhere((p) => p.name == 'Дудинка');
+    final table = (await source.loadTable(dudinka))!;
+    for (final date in [DateTime(2026, 6, 21), DateTime(2027, 12, 31)]) {
+      final times = table.day(date)!.values.toList();
+      expect(
+        times.last.difference(times.first),
+        lessThan(const Duration(days: 1)),
+      );
+      for (var index = 1; index < times.length; index++) {
+        expect(times[index].isBefore(times[index - 1]), isFalse);
+      }
+    }
+  });
+
+  test(
+    'Anadyr uses the requested city date and twilight stays ordered',
+    () async {
+      final places = await source.loadIndex();
+      final anadyr = places.firstWhere((p) => p.name == 'Анадырь');
+      final table = (await source.loadTable(anadyr))!;
+      final date = DateTime(2027, 12, 4);
+      final times = table.day(date)!;
+      final noon = times[DayMoment.dhuhr]!;
+      expect(DateTime(noon.year, noon.month, noon.day), date);
+      expect(
+        times[DayMoment.fajr]!.isBefore(times[DayMoment.sunrise]!),
+        isTrue,
+      );
+      expect(
+        times[DayMoment.maghrib]!.isBefore(times[DayMoment.isha]!),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'world calendars use the city offset on each side of a DST change',
+    () async {
+      final places = await source.loadIndex();
+      expect(places.length, greaterThan(30000));
+      final newYork = places.firstWhere(
+        (place) => place.id == 'geonames-5128581',
+      );
+      final london = places.firstWhere(
+        (place) => place.id == 'geonames-2643743',
+      );
+      final newYorkClock = newYork.calculation!;
+      final londonClock = london.calculation!;
+      expect(
+        newYorkClock.offsetAt(DateTime.utc(2027, 3, 14, 6, 59)).inHours,
+        -5,
+      );
+      expect(newYorkClock.offsetAt(DateTime.utc(2027, 3, 14, 7)).inHours, -4);
+      expect(londonClock.offsetAt(DateTime.utc(2027, 3, 28, 0, 59)).inHours, 0);
+      expect(londonClock.offsetAt(DateTime.utc(2027, 3, 28, 1)).inHours, 1);
+      final table = (await source.loadTable(newYork))!;
+      final before = table.day(DateTime(2027, 3, 13))![DayMoment.dhuhr]!;
+      final after = table.day(DateTime(2027, 3, 14))![DayMoment.dhuhr]!;
+      expect(after.hour, before.hour + 1);
+    },
+  );
+
+  test('twilight estimates fit the prayer day near the date line', () async {
+    final places = await source.loadIndex();
+    final place = places.firstWhere((place) => place.name == 'Whakatane');
+    final table = (await source.loadTable(place))!;
+    final times = table.day(DateTime(2027, 11, 28))!;
+    final duration = times[DayMoment.isha]!.difference(times[DayMoment.fajr]!);
+    expect(duration, greaterThan(Duration.zero));
+    expect(duration, lessThan(const Duration(days: 1)));
   });
 }

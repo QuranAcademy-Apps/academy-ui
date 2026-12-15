@@ -13,7 +13,6 @@ Run from the package directory:  python3 -I tool/prayer_tables/build_app_tables.
 """
 import hashlib
 import json
-import shutil
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2]
@@ -39,9 +38,11 @@ def main():
     coordinates = json.load(open(COORDINATES, encoding="utf-8"))
     regions = json.load(open(REGIONS, encoding="utf-8"))
     out = DATA / "cities"
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir()
+    out.mkdir(exist_ok=True)
+    # Country imports own their namespaced files in the same asset directory.
+    for path in out.glob("*.json"):
+        if path.stem.isdecimal():
+            path.unlink()
     places, skipped = [], []
     # Main places first: adding a variant renumbers no existing file.
     for place in sorted(doc["cities"], key=lambda c: ("variantOf" in c, sort_name(c))):

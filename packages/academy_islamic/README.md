@@ -53,8 +53,13 @@ iOS и Android: разрешение «при использовании» на 
 - Азкары: `python3 -I tool/import_azkar.py` (закреплённый коммит azkar-ios,
   лицензия GPL-3.0 — `assets/azkar/LICENSE.azkar.txt`). Аудио приложение
   получает через `--audio-dir`.
-- Таблицы: `tool/prayer_tables/README.md`. Таблицы покрывают только 2026 год;
-  до 1 января нужна сборка на 2027-й, иначе останется только расчёт.
+- Таблицы: `tool/prayer_tables/README.md`. Базовые российские таблицы
+  покрывают 2026 год. Дополнительные календари Казахстана, ОАЭ, Кыргызстана,
+  Сингапура и местные расчётные расписания Европы загружаются из отдельных
+  индексов. Мировой расчётный каталог на 2026–2027 годы использует
+  [GeoNames](https://www.geonames.org/export/) (CC BY 4.0),
+  [Unicode CLDR](https://github.com/unicode-org/cldr-json) и
+  [IANA tzdb](https://www.iana.org/time-zones).
 
 ## Проверка
 
