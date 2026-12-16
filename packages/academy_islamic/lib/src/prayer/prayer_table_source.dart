@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'packed_prayer_table.dart';
 import 'prayer_calculator.dart';
 import 'prayer_settings.dart';
 import 'prayer_table.dart';
@@ -183,10 +184,10 @@ class AssetPrayerTableSource implements PrayerTableSource {
       });
     }
     try {
-      final json = jsonDecode(
-        await _bundle.loadString('$root/${place.file}'),
-      ) as Map<String, dynamic>;
-      return PrayerTable.fromJson(place, json);
+      // The index keeps the original JSON paths for the source tools.
+      final file = place.file.split('/').last.replaceFirst('.json', '.bin');
+      final data = await _bundle.load('$root/packed/$file');
+      return PrayerTable(place, unpackPrayerMinutes(data, place.days));
     } on FlutterError {
       return null; // the file is not in the bundle
     }

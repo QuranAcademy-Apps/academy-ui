@@ -1,5 +1,20 @@
 # prayer_tables tools
 
+After any schedule import, run from the package directory:
+
+```sh
+python3 tool/pack_prayer_tables.py
+python3 tool/pack_prayer_tables.py --check
+flutter test test/core/services/packed_prayer_table_test.dart
+```
+
+Keep both `assets/prayer_tables/cities/*.json` and `packed/*.bin` in Git.
+Only the latter ship alongside the indices. The first six values are
+little-endian uint16 minutes. For each following value, read three bits
+least significant bit first. Codes 0–6 add −3 to +3 minutes to yesterday's
+same event. Code 7 is followed by a full 16-bit minute. Read exactly six
+events per indexed day and zero-pad the last byte. Never reorder events.
+
 Tools and history for `tool/prayer_tables/sources/namaz-times-cities-2026.json`.
 Format, sources, repair rules: [docs/features/prayer-tables.md](../../../../docs/features/prayer-tables.md).
 

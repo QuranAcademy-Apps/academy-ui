@@ -1,6 +1,6 @@
 name: academy_islamic
 description: Prayer times and the azkar and dua corpus shared by QuranAcademy apps.
-version: 0.8.3
+version: 0.8.4
 publish_to: none
 environment:
   sdk: ^3.13.2
@@ -19,4 +19,4 @@ flutter:
   assets:
     - assets/azkar/
     - assets/prayer_tables/
-    - assets/prayer_tables/cities/
+    - assets/prayer_tables/packed/
