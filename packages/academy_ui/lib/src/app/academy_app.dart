@@ -1,3 +1,5 @@
+import '../foundation/layout/academy_foldable_viewport.dart';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../theme/academy_row_icons.dart';
@@ -216,17 +218,20 @@ class _AcademyAppState extends State<AcademyApp> with WidgetsBindingObserver {
       ],
       supportedLocales: widget.supportedLocales,
       scrollBehavior: widget.scrollBehavior,
-      builder: (_, child) => AcademyTheme(
-        data: theme,
-        child: AcademyChromeTheme(
-          style: appearance.chromeStyle,
-          blurSigma: appearance.blurSigma,
-          blurToneStrength: widget.chromeBlurToneStrength,
-          tabBarDensity: appearance.tabBarDensity,
-          reduceTransparency: widget.reduceTransparency,
-          child: AcademyToastHost(
-            bottomObstruction: widget.toastBottomObstruction,
-            child: child!,
+      builder: (context, child) => AcademyFoldableViewport(
+        data: MediaQuery.of(context),
+        child: AcademyTheme(
+          data: theme,
+          child: AcademyChromeTheme(
+            style: appearance.chromeStyle,
+            blurSigma: appearance.blurSigma,
+            blurToneStrength: widget.chromeBlurToneStrength,
+            tabBarDensity: appearance.tabBarDensity,
+            reduceTransparency: widget.reduceTransparency,
+            child: AcademyToastHost(
+              bottomObstruction: widget.toastBottomObstruction,
+              child: child!,
+            ),
           ),
         ),
       ),

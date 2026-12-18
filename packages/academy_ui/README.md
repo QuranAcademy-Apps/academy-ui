@@ -7,7 +7,7 @@
 
 ## Подключение
 
-Flutter >= 3.50.0, Dart ^3.13.2. Основной импорт:
+Flutter >= 3.47.9, Dart ^3.13.2. Основной импорт:
 
 ```dart
 import 'package:academy_ui/academy_ui.dart';
@@ -908,3 +908,20 @@ grey, indigo, purple, brown. `colorOf(context)` выбирает светлое/
 загружается локальный SF Pro, на других ОС используется Inter. Headless-снимки
 не проверяют нативную растеризацию на iPhone.
 [Эталон UIKit на iOS 26.5](../../docs/previews/apple-grouped-table-ios26.png).
+
+## Складные устройства
+
+AcademyApp применяет AcademyFoldableViewport над навигатором. В собственном
+builder оберните child в AcademyFoldableViewport(data: MediaQuery.of(context), child: child!).
+Окно с физическим разделителем использует большую доступную область.
+На непрерывном экране AcademyAdaptiveLayout.of(context).spread позволяет
+выбрать двухколоночное представление.
+
+AcademyPage, AcademyChromePage.floating и AcademyModalScaffold.floating
+располагают кнопки в доступной боковой области или возвращают всю группу
+в заголовок. Для составного заголовка с неделимыми действиями укажите
+inlineActions в конструкторах floating. Для своего экрана передайте верхнюю
+и нижнюю группы в AcademyAdaptiveChrome, в builder показывайте те же кнопки
+в строке только при side == false. Сохраняйте дерево содержимого при смене
+размеров. Используйте AcademyMenuAnchor и AcademyLazyMenu для меню,
+привязанных к перемещаемым кнопкам.

@@ -1,3 +1,6 @@
+import '../../foundation/layout/academy_foldable_layout.dart';
+import '../navigation/chrome/academy_adaptive_chrome.dart';
+import '../icon/academy_symbol_names.dart';
 import '../../foundation/localizations/academy_localizations.dart';
 import '../../foundation/navigation/academy_routes.dart';
 
@@ -306,6 +309,8 @@ class AcademyModalScaffold extends StatelessWidget {
     this.clipContent = true,
   }) : assert(headerFadeExtent >= 0 && headerFadeExtent < double.infinity),
        middle = null,
+       leadingActions = null,
+       inlineActions = false,
        leading = null,
        actionWidgets = null,
        onClose = null,
@@ -324,6 +329,8 @@ class AcademyModalScaffold extends StatelessWidget {
     super.key,
     this.title,
     this.middle,
+    this.leadingActions,
+    this.inlineActions = false,
     this.leading,
     this.actionWidgets,
     this.onClose,
@@ -378,6 +385,15 @@ class AcademyModalScaffold extends StatelessWidget {
   /// [ModalSheetMaskedFill], as tables and surfaces already do.
   final bool clipContent;
 
+  /// Individual buttons shown as one row in the standard header.
+  final List<Widget>? leadingActions;
+
+  final bool inlineActions;
+
+  Widget? get _leading => leadingActions == null
+      ? leading
+      : Row(mainAxisSize: MainAxisSize.min, children: leadingActions!);
+
   Widget _floatingHeader() {
     final search = this.search;
     if (search != null) {
@@ -397,7 +413,7 @@ class AcademyModalScaffold extends StatelessWidget {
           AcademyChromeModalHeader.capsule(
             title: title,
             middle: middle,
-            leading: leading,
+            leading: _leading,
             actionWidgets: actionWidgets,
             onClose: onClose,
             showClose: showClose,
@@ -406,7 +422,40 @@ class AcademyModalScaffold extends StatelessWidget {
     );
   }
 
-  Widget _floating(BuildContext context) => ModalSheetRoundedSurface(
+  Widget _adaptiveFloating(BuildContext context) {
+    if (!AcademyFoldableLayout.of(context).isDuo) return _floating(context);
+    return AcademyModalChrome(
+      title: title,
+      middle: middle,
+      leading: _leading,
+      leadingActions: leadingActions,
+      inlineActions: inlineActions || search != null,
+      actionWidgets: actionWidgets,
+      onClose: onClose,
+      showClose: showClose,
+      headerHeight: headerHeight,
+      customHeader: search != null
+          ? AcademyChromeModalHeader.capsule(
+              height: headerHeight,
+              showClose: false,
+              middle: search!.field(),
+            )
+          : headerWidget,
+      builder: (header, safe) => _floating(
+        context,
+        adaptiveHeader: safe(
+          KeyedSubtree(key: ValueKey(search != null), child: header),
+        ),
+        safe: safe,
+      ),
+    );
+  }
+
+  Widget _floating(
+    BuildContext context, {
+    Widget? adaptiveHeader,
+    Widget Function(Widget)? safe,
+  }) => ModalSheetRoundedSurface(
     // The rounded top comes from the static fill, with no clip over the
     // scrolling body; opaque content masks its own fill at the corners.
     color:
@@ -415,7 +464,14 @@ class AcademyModalScaffold extends StatelessWidget {
     child: Stack(
       children: [
         Positioned.fill(
-          child: body!(context, EdgeInsets.only(top: headerHeight)),
+          child: safe == null
+              ? body!(context, EdgeInsets.only(top: headerHeight))
+              : safe(
+                  Builder(
+                    builder: (inner) =>
+                        body!(inner, EdgeInsets.only(top: headerHeight)),
+                  ),
+                ),
         ),
         Positioned(
           top: 0,
@@ -443,7 +499,7 @@ class AcademyModalScaffold extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SoftFadeSwitcher(child: _floatingHeader()),
+                  SoftFadeSwitcher(child: adaptiveHeader ?? _floatingHeader()),
                 ],
               ),
             ),
@@ -455,7 +511,7 @@ class AcademyModalScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (body != null) return _floating(context);
+    if (body != null) return _adaptiveFloating(context);
     final flow = _ModalFlowScope.maybeOf(context);
     final canGoBack =
         flow?.nestedNavigation == true && Navigator.canPop(context);
@@ -721,6 +777,113 @@ class AcademyModalFit extends StatelessWidget {
         removeBottom: true,
         child: child,
       ),
+    );
+  }
+}
+
+/// One placement policy for floating and fixed headers. The host retains its
+/// sheet backing and scroll behavior. Apply [safe] inside the backing only.
+class AcademyModalChrome extends StatelessWidget {
+  const AcademyModalChrome({
+    super.key,
+    this.title,
+    this.middle,
+    this.leading,
+    this.leadingActions,
+    this.inlineActions = false,
+    this.actionWidgets,
+    this.onClose,
+    this.showClose = true,
+    this.headerHeight = academyChromeModalHeaderHeight,
+    this.customHeader,
+    required this.builder,
+  });
+
+  final String? title;
+  final Widget? middle;
+  final Widget? leading;
+  final List<Widget>? leadingActions;
+  final bool inlineActions;
+  final List<Widget>? actionWidgets;
+  final VoidCallback? onClose;
+  final bool showClose;
+  final double headerHeight;
+  final Widget? customHeader;
+  final Widget Function(Widget header, Widget Function(Widget) safe) builder;
+
+  static Widget fixedBody(Widget header, Widget body) => Column(
+    children: [
+      header,
+      Expanded(child: body),
+    ],
+  );
+
+  Widget _header(bool side) =>
+      (!side ? customHeader : null) ??
+      AcademyChromeModalHeader.capsule(
+        title: title,
+        middle: middle,
+        leading: side ? null : leading,
+        actionWidgets: side ? null : actionWidgets,
+        onClose: onClose,
+        showClose: !side && showClose,
+        height: headerHeight,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = AcademyFoldableLayout.of(context);
+    if (!layout.isDuo) return builder(_header(false), (child) => child);
+    final padding = MediaQuery.paddingOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fullWidth =
+            constraints.maxWidth >= MediaQuery.sizeOf(context).width;
+        final inset = layout.usesSideStatus && fullWidth
+            ? layout.balancedPadding(padding).copyWith(top: 0, bottom: 0)
+            : EdgeInsets.zero;
+        Widget safe(Widget child) => Padding(
+          padding: inset,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeLeft: layout.usesSideStatus,
+            removeRight: layout.usesSideStatus,
+            child: child,
+          ),
+        );
+        final canMove =
+            fullWidth &&
+            layout == AcademyFoldableLayout.cover &&
+            padding.right >= AcademyFoldableLayout.coverStrip &&
+            (customHeader == null || middle != null) &&
+            !inlineActions;
+        final upper = <Widget>[
+          if (showClose)
+            Builder(
+              builder: (context) => AcademyChromeButton(
+                icon: academySymbolNamed('xmark'),
+                label: AcademyLocalizations.of(context).close,
+                onPressed: onClose ?? () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          if (leadingActions != null) ...leadingActions! else ?leading,
+          ...?actionWidgets,
+        ];
+        // A partial sheet still has full-height constraints. Observe the
+        // visible slice here and keep the body mounted while dragging.
+        final inline = Builder(builder: (_) => builder(_header(false), safe));
+        final stacked = Builder(builder: (_) => builder(_header(true), safe));
+        return Builder(
+          builder: (context) => AcademyAdaptiveChrome(
+            allowSide: canMove,
+            bottom: canMove
+                ? ModalSheetScrollInsets.pinnedBottomOf(context)
+                : 0,
+            upper: upper,
+            builder: (_, side) => side ? stacked : inline,
+          ),
+        );
+      },
     );
   }
 }

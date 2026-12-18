@@ -1,9 +1,9 @@
-import '../../theme/academy_theme.dart';
-
 // Adapted from Quran app_menu_anchor.dart: haptics and modal overlay bounds.
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../foundation/layout/academy_adaptive_layout.dart';
+import '../../theme/academy_theme.dart';
 import '../modal/modal_sheet_detents.dart';
 
 /// [CupertinoMenuAnchor] с единым тактильным откликом на открытии меню.
@@ -14,9 +14,8 @@ import '../modal/modal_sheet_detents.dart';
 /// [CupertinoMenuAnchor.onOpen]: он срабатывает один раз в начале открытия,
 /// независимо от того, чем меню открыли и кто владеет [MenuController].
 ///
-/// Все остальные параметры форвардятся в [CupertinoMenuAnchor] без изменений,
-/// так что замена `CupertinoMenuAnchor(` → `AcademyMenuAnchor(` чисто механическая.
-class AcademyMenuAnchor extends StatelessWidget {
+/// Смена экрана складного устройства сразу убирает старое меню.
+class AcademyMenuAnchor extends StatefulWidget {
   const AcademyMenuAnchor({
     super.key,
     required this.menuChildren,
@@ -25,6 +24,7 @@ class AcademyMenuAnchor extends StatelessWidget {
     this.controller,
     this.onOpen,
     this.onClose,
+    this.onVisibilityChanged,
     this.onAnimationStatusChanged,
     this.constraints,
     this.constrainCrossAxis = false,
@@ -43,6 +43,10 @@ class AcademyMenuAnchor extends StatelessWidget {
   final MenuController? controller;
   final VoidCallback? onOpen;
   final VoidCallback? onClose;
+
+  /// Also reports dismissal when the anchor is removed or replaced during a
+  /// fold. May run during teardown. Use this to balance non-visual flags.
+  final ValueChanged<bool>? onVisibilityChanged;
   final CupertinoMenuAnimationStatusChangedCallback? onAnimationStatusChanged;
   final BoxConstraints? constraints;
   final bool constrainCrossAxis;
@@ -57,9 +61,43 @@ class AcademyMenuAnchor extends StatelessWidget {
   final FocusNode? childFocusNode;
 
   @override
+  State<AcademyMenuAnchor> createState() => _AcademyMenuAnchorState();
+}
+
+class _AcademyMenuAnchorState extends State<AcademyMenuAnchor> {
+  Key? _surface;
+  Key? _anchorKey;
+  bool _open = false;
+
+  void _report(bool visible) {
+    if (_open == visible) return;
+    _open = visible;
+    widget.onVisibilityChanged?.call(visible);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final surface = AcademyAdaptiveLayout.menuKeyOf(context);
+    if (_open && _surface != surface) {
+      // Avoid the outgoing overlay swallowing the first tap on the new page.
+      _anchorKey = UniqueKey();
+      _report(false);
+    }
+    _surface = surface;
+  }
+
+  @override
+  void dispose() {
+    // RawMenuAnchor skips its onClose callback during disposal.
+    _report(false);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final effectiveUseRootOverlay =
-        useRootOverlay ?? ModalSheetScrollInsets.isInModalSheet(context);
+        widget.useRootOverlay ?? ModalSheetScrollInsets.isInModalSheet(context);
     final hiddenBottom = _modalSheetHiddenBottom(
       context,
       effectiveUseRootOverlay,
@@ -70,29 +108,34 @@ class AcademyMenuAnchor extends StatelessWidget {
       hiddenBottom,
     );
     return CupertinoMenuAnchor(
-      controller: controller,
+      key: _anchorKey,
+      controller: widget.controller,
       onOpen: () {
         AcademyTheme.of(context).interaction.selectionClick();
-        onOpen?.call();
+        _report(true);
+        widget.onOpen?.call();
       },
-      onClose: onClose,
-      onAnimationStatusChanged: onAnimationStatusChanged,
+      onClose: () {
+        _report(false);
+        widget.onClose?.call();
+      },
+      onAnimationStatusChanged: widget.onAnimationStatusChanged,
       constraints: effectiveConstraints,
-      constrainCrossAxis: constrainCrossAxis,
-      consumeOutsideTaps: consumeOutsideTaps,
-      enableSwipe: enableSwipe,
-      enableLongPressToOpen: enableLongPressToOpen,
+      constrainCrossAxis: widget.constrainCrossAxis,
+      consumeOutsideTaps: widget.consumeOutsideTaps,
+      enableSwipe: widget.enableSwipe,
+      enableLongPressToOpen: widget.enableLongPressToOpen,
       useRootOverlay: effectiveUseRootOverlay,
       overlayPadding: effectiveOverlayPadding,
-      menuChildren: menuChildren,
-      builder: builder,
-      childFocusNode: childFocusNode,
-      child: child,
+      menuChildren: widget.menuChildren,
+      builder: widget.builder,
+      childFocusNode: widget.childFocusNode,
+      child: widget.child,
     );
   }
 
   double _modalSheetHiddenBottom(BuildContext context, bool useRootOverlay) {
-    if (!constrainToModalSheetBounds) return 0;
+    if (!widget.constrainToModalSheetBounds) return 0;
     if (useRootOverlay) return 0;
     if (!ModalSheetScrollInsets.isInModalSheet(context)) return 0;
     return ModalSheetScrollInsets.of(context);
@@ -103,7 +146,7 @@ class AcademyMenuAnchor extends StatelessWidget {
     double hiddenBottom,
   ) {
     final resolved =
-        overlayPadding ?? AcademyTheme.of(context).paddings.menuOverlay;
+        widget.overlayPadding ?? AcademyTheme.of(context).paddings.menuOverlay;
     if (hiddenBottom <= 0) return resolved;
 
     final padding = resolved.resolve(Directionality.of(context));
@@ -114,6 +157,7 @@ class AcademyMenuAnchor extends StatelessWidget {
     BuildContext context,
     double hiddenBottom,
   ) {
+    final constraints = widget.constraints;
     if (hiddenBottom <= 0) return constraints;
 
     final overlay = Overlay.maybeOf(context);
@@ -121,7 +165,7 @@ class AcademyMenuAnchor extends StatelessWidget {
     if (overlayBox == null || !overlayBox.hasSize) return constraints;
 
     final padding =
-        (overlayPadding ?? AcademyTheme.of(context).paddings.menuOverlay)
+        (widget.overlayPadding ?? AcademyTheme.of(context).paddings.menuOverlay)
             .resolve(Directionality.of(context));
     final visibleMaxHeight =
         overlayBox.size.height - hiddenBottom - padding.top - padding.bottom;

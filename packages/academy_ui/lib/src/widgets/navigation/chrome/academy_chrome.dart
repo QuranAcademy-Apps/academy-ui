@@ -1,3 +1,5 @@
+import '../../../foundation/layout/academy_foldable_layout.dart';
+import 'academy_adaptive_chrome.dart';
 import '../../../foundation/localizations/academy_localizations.dart';
 import '../../menu/academy_menu_anchor.dart';
 import '../../../foundation/interaction/academy_interaction.dart';
@@ -1084,6 +1086,7 @@ class AcademyChromePage extends StatelessWidget {
     this.actions = const [],
     required Widget this.child,
   }) : middle = null,
+       inlineActions = false,
        leading = null,
        actionWidgets = null,
        showBackButton = true,
@@ -1099,6 +1102,7 @@ class AcademyChromePage extends StatelessWidget {
     super.key,
     this.title,
     this.middle,
+    this.inlineActions = false,
     this.leading,
     this.actionWidgets,
     this.showBackButton = true,
@@ -1125,6 +1129,7 @@ class AcademyChromePage extends StatelessWidget {
   /// Replaces the back button.
   final Widget? leading;
   final List<Widget>? actionWidgets;
+  final bool inlineActions;
   final bool showBackButton;
 
   /// Default: the surface color.
@@ -1141,7 +1146,7 @@ class AcademyChromePage extends StatelessWidget {
   /// Gap between the last row and the bottom edge of a page without a tab bar.
   static const pushedBottomGap = 16.0;
 
-  Widget _floatingBar(BuildContext context) {
+  Widget _floatingBar(BuildContext context, bool side) {
     final search = this.search;
     if (search != null) {
       return KeyedSubtree(
@@ -1152,16 +1157,102 @@ class AcademyChromePage extends StatelessWidget {
     return KeyedSubtree(
       key: const ValueKey('chrome-page-bar'),
       child: AcademyChromeFloatingBar(
-        leading:
-            leading ??
-            (showBackButton ? const AcademyChromeBackButton() : null),
+        leading: side
+            ? null
+            : leading ??
+                  (showBackButton ? const AcademyChromeBackButton() : null),
         middle: middle ?? AcademyChromeTitleCapsule(title: title!),
-        actions: actionWidgets,
+        actions: side ? null : actionWidgets,
       ),
     );
   }
 
-  Widget _floating(BuildContext context) {
+  Widget _adaptiveFloating(BuildContext context) {
+    final layout = AcademyFoldableLayout.of(context);
+    final data = layout.isDuo ? MediaQuery.of(context) : null;
+    if (data == null) return _floating(context);
+    Widget page(bool side) => Builder(
+      builder: (inner) => _floating(
+        inner,
+        side: side,
+        content: (context, insets) {
+          // Some lists use only the vertical scroll insets. Reserve the
+          // system column here and consume it once for all page bodies.
+          final protect = layout.usesSideStatus;
+          final portrait = layout == AcademyFoldableLayout.portrait;
+          return Padding(
+            padding: protect
+                ? EdgeInsets.only(left: insets.left, right: insets.right)
+                : EdgeInsets.zero,
+            child: MediaQuery(
+              data: data.removePadding(
+                removeLeft: protect,
+                removeRight: protect,
+              ),
+              child: Builder(
+                builder: (inner) => body!(
+                  inner,
+                  insets.copyWith(
+                    left: protect ? 0 : insets.left,
+                    right: protect
+                        ? 0
+                        : portrait
+                        ? data.padding.right
+                        : insets.right,
+                    top: portrait
+                        ? math.max(
+                            insets.top,
+                            data.padding.top + academyChromeContentGap,
+                          )
+                        : insets.top,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    return AcademyAdaptiveChrome(
+      allowSide:
+          data.padding.right >= AcademyFoldableLayout.coverStrip &&
+          !inlineActions &&
+          search == null,
+      upper: [
+        if (leading != null)
+          leading!
+        else if (showBackButton)
+          const AcademyChromeBackButton(),
+        ...?actionWidgets,
+      ],
+      builder: (context, side) =>
+          MediaQuery(data: _pageInsets(layout, data), child: page(side)),
+    );
+  }
+
+  MediaQueryData _pageInsets(
+    AcademyFoldableLayout layout,
+    MediaQueryData data,
+  ) {
+    final padding = data.padding;
+    final adjusted = switch (layout) {
+      AcademyFoldableLayout.portrait => padding.copyWith(
+        top: 24,
+        right: math.max(
+          padding.right,
+          AcademyFoldableLayout.portraitClockWidth,
+        ),
+      ),
+      _ => layout.balancedPadding(padding),
+    };
+    return adjusted == padding ? data : data.copyWith(padding: adjusted);
+  }
+
+  Widget _floating(
+    BuildContext context, {
+    bool side = false,
+    Widget Function(BuildContext, EdgeInsets)? content,
+  }) {
     final padding = MediaQuery.paddingOf(context);
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final insets = EdgeInsets.only(
@@ -1186,13 +1277,13 @@ class AcademyChromePage extends StatelessWidget {
         color: background,
         child: Stack(
           children: [
-            Positioned.fill(child: body!(context, insets)),
+            Positioned.fill(child: (content ?? body!)(context, insets)),
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               // Crossfades when the bar swaps to or from the search field.
-              child: SoftFadeSwitcher(child: _floatingBar(context)),
+              child: SoftFadeSwitcher(child: _floatingBar(context, side)),
             ),
           ],
         ),
@@ -1202,7 +1293,7 @@ class AcademyChromePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => body != null
-      ? _floating(context)
+      ? _adaptiveFloating(context)
       : CupertinoPageScaffold(
           child: Stack(
             children: [

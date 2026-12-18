@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
+import '../../foundation/layout/academy_adaptive_layout.dart';
 import 'academy_menu_anchor.dart';
 
 /// A menu anchor that exists only while the menu is open.
@@ -43,6 +44,7 @@ class _AcademyLazyMenuState extends State<AcademyLazyMenu> {
   final MenuController _controller = MenuController();
   bool _open = false;
   bool _pendingOpen = false;
+  Key? _openedOn;
 
   void _toggle() {
     if (_open) {
@@ -50,6 +52,7 @@ class _AcademyLazyMenuState extends State<AcademyLazyMenu> {
       return;
     }
     AcademyLazyMenu.closeOpenMenus(except: _controller);
+    _openedOn = AcademyAdaptiveLayout.menuKeyOf(context);
     setState(() {
       _open = true;
       _pendingOpen = true;
@@ -64,6 +67,12 @@ class _AcademyLazyMenuState extends State<AcademyLazyMenu> {
 
   @override
   Widget build(BuildContext context) {
+    // A fold can also happen between the tap and the deferred mount.
+    if (_open && _openedOn != AcademyAdaptiveLayout.menuKeyOf(context)) {
+      AcademyLazyMenu._openControllers.remove(_controller);
+      _pendingOpen = false;
+      _open = false;
+    }
     if (!_open) return widget.builder(context, _toggle, false);
     if (_pendingOpen) {
       _pendingOpen = false;

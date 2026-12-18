@@ -57,6 +57,10 @@ export 'src/foundation/scroll/academy_scroll_to_top.dart';
 export 'src/widgets/icon/academy_sf_image.dart';
 export 'src/widgets/icon/academy_symbol_names.dart';
 export 'src/theme/academy_theme.dart';
+export 'src/foundation/layout/academy_foldable_layout.dart';
+export 'src/foundation/layout/academy_adaptive_layout.dart';
+export 'src/foundation/layout/academy_foldable_viewport.dart';
+export 'src/widgets/navigation/chrome/academy_adaptive_chrome.dart';
 export 'src/widgets/navigation/chrome/academy_chrome.dart';
 export 'src/widgets/navigation/chrome/academy_chrome_controls.dart';
 export 'src/widgets/navigation/chrome/academy_chrome_floating_bar.dart';
@@ -75,7 +79,8 @@ export 'src/foundation/table/academy_table_row_scope.dart'
     hide AcademyTableRowGeometry, AcademyTableRowLayout;
 export 'src/widgets/modal/modal_sheet_detents.dart';
 export 'src/foundation/motion/loading_dots_label.dart';
-export 'src/foundation/motion/academy_press_effect.dart' show AcademyPressEffect;
+export 'src/foundation/motion/academy_press_effect.dart'
+    show AcademyPressEffect;
 export 'src/foundation/motion/press_scale.dart';
 export 'src/foundation/motion/soft_fade_switcher.dart';
 export 'src/foundation/motion/soft_fade_in.dart';
