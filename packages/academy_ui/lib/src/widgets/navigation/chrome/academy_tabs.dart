@@ -1,3 +1,6 @@
+import '../../../foundation/layout/academy_adaptive_layout.dart';
+import 'academy_adaptive_chrome.dart';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'dart:math' as math;
@@ -631,6 +634,7 @@ class _AcademyTabScaffoldState extends State<AcademyTabScaffold> {
     final old = oldWidget.controller ?? _own;
     if (old != null && !identical(old, _controller)) {
       old.removeListener(_tabChanged);
+      _reported = _controller.index;
       _controller.addListener(_tabChanged);
     }
     if (_controller.index >= widget.tabs.length) {
@@ -659,72 +663,130 @@ class _AcademyTabScaffoldState extends State<AcademyTabScaffold> {
   Widget build(BuildContext context) {
     final index = _controller.index;
     final tabTheme = AcademyTheme.of(context).tabBar;
-    double bottomOf(BuildContext context) =>
-        tabTheme.bottomInsetOf?.call(context) ?? academyChromeBottomOf(context);
-    return Stack(
+    final pages = IndexedStack(
+      index: _controller.index,
       children: [
-        Positioned.fill(
-          child: IndexedStack(
-            index: index,
-            children: [
-              for (var i = 0; i < widget.tabs.length; i++)
-                TickerMode(
-                  enabled: i == index,
-                  child: _visited.contains(i)
-                      ? Builder(builder: widget.tabs[i].builder)
-                      : const SizedBox.shrink(),
-                ),
-            ],
+        for (var i = 0; i < widget.tabs.length; i++)
+          TickerMode(
+            enabled: i == _controller.index,
+            child: _visited.contains(i)
+                ? Builder(builder: widget.tabs[i].builder)
+                : const SizedBox.shrink(),
           ),
-        ),
-        // Insets are read in these leaves: the keyboard changes them on every
-        // frame, and must not rebuild the tabs above.
-        if (tabTheme.showBottomFade)
-          Builder(
-            builder: (context) => Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: RepaintBoundary(
-                child: SizedBox(
-                  height:
-                      bottomOf(context) +
-                      AcademyFloatingTabBar.heightOf(context) +
-                      AcademyChromeFadeMaterial.extension,
-                  child: const AcademyChromeFadeMaterial(bottom: true),
-                ),
-              ),
-            ),
-          ),
-        Builder(
-          builder: (context) {
-            final telegram =
-                AcademyFloatingTabBar.densityOf(context) ==
-                AcademyTabBarDensity.telegram;
-            final sideInset =
-                tabTheme.sideMargin ??
-                (telegram
-                    ? (academyChromeBottomOf(context) <= 28 ? 20.0 : 12.0)
-                    : 16.0);
-            final safe = tabTheme.avoidSideInsets
-                ? MediaQuery.paddingOf(context)
-                : EdgeInsets.zero;
-            return Positioned(
-              left: sideInset + safe.left,
-              right: sideInset + safe.right,
-              bottom: bottomOf(context),
-              // Cached as its own layer: the list scrolls under a static bar.
-              child: RepaintBoundary(
-                child: AcademyFloatingTabBar(
-                  tabs: widget.tabs,
-                  index: index,
-                  onChanged: (i) => _controller.index = i,
-                ),
-              ),
-            );
-          },
-        ),
       ],
     );
+    return Builder(
+      builder: (context) {
+        final layout = AcademyAdaptiveLayout.of(context);
+        final hidden =
+            layout.stableSurface && MediaQuery.viewInsetsOf(context).bottom > 0;
+        final bottom =
+            tabTheme.bottomInsetOf?.call(context) ??
+            academyChromeBottomOf(context);
+        const extent = 52.0;
+        final height = widget.tabs.length * extent;
+        return AcademyAdaptiveChrome(
+          allowSide: !hidden && layout.sideControls,
+          bottom: bottom,
+          lower: [
+            if (!hidden && layout.sideControls)
+              AcademyChromeSlot.group(
+                extent: extent,
+                actions: [
+                  for (var i = 0; i < widget.tabs.length; i++)
+                    AcademyChromeButton(
+                      key: widget.tabs[i].key,
+                      icon: widget.tabs[i].icon,
+                      label: widget.tabs[i].label,
+                      selected: _controller.index == i,
+                      size: extent,
+                      style: AcademyChromeStyle.none,
+                      onPressed: () => _controller.index = i,
+                    ),
+                ],
+              ),
+          ],
+          builder: (context, side) => Stack(
+            children: [
+              Positioned.fill(
+                child: AcademyTabSideSpace(
+                  height: side ? height + bottom : 0,
+                  child: pages,
+                ),
+              ),
+              if (!side && !hidden) ...[
+                if (tabTheme.showBottomFade)
+                  Builder(
+                    builder: (context) => Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: RepaintBoundary(
+                        child: SizedBox(
+                          height:
+                              bottom +
+                              AcademyFloatingTabBar.heightOf(context) +
+                              AcademyChromeFadeMaterial.extension,
+                          child: const AcademyChromeFadeMaterial(bottom: true),
+                        ),
+                      ),
+                    ),
+                  ),
+                Builder(
+                  builder: (context) {
+                    final telegram =
+                        AcademyFloatingTabBar.densityOf(context) ==
+                        AcademyTabBarDensity.telegram;
+                    final sideInset =
+                        tabTheme.sideMargin ??
+                        (telegram
+                            ? (academyChromeBottomOf(context) <= 28
+                                  ? 20.0
+                                  : 12.0)
+                            : 16.0);
+                    final safe = tabTheme.avoidSideInsets
+                        ? layout.safePadding
+                        : EdgeInsets.zero;
+                    return Positioned(
+                      left: sideInset + safe.left,
+                      right: sideInset + safe.right,
+                      bottom: bottom,
+                      // Cached as its own layer: the list scrolls under a static bar.
+                      child: RepaintBoundary(
+                        child: AcademyFloatingTabBar(
+                          tabs: widget.tabs,
+                          index: index,
+                          onChanged: (i) => _controller.index = i,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
+}
+
+/// Space occupied by the tab switcher in the same column as page actions.
+class AcademyTabSideSpace extends InheritedWidget {
+  const AcademyTabSideSpace({
+    super.key,
+    required this.height,
+    required super.child,
+  });
+  final double height;
+
+  static double of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AcademyTabSideSpace>()
+          ?.height ??
+      0;
+
+  @override
+  bool updateShouldNotify(AcademyTabSideSpace oldWidget) =>
+      height != oldWidget.height;
 }
