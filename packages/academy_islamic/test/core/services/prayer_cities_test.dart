@@ -93,6 +93,28 @@ void main() {
     expect(s.settings.value.asr, AsrSchool.standard);
   });
 
+  test(
+    'first calculation keeps shifts and never publishes a nearby table',
+    () async {
+      final s = await service();
+      locator.location = _kazan;
+      s.update((v) => v.adjusted(DayMoment.fajr, 4).copyWith(ishaAngle: 16));
+      final seen = <PrayerSettings>[];
+      s.settings.addListener(() => seen.add(s.settings.value));
+      const draft = PrayerSettings(
+        method: PrayerMethod.northAmerica,
+        fajrAngle: 12,
+      );
+      expect(await s.addCurrentCity(calculation: draft), LocateResult.done);
+      final expected = draft
+          .copyWith(location: _kazan, tableAuto: false)
+          .adjusted(DayMoment.fajr, 4);
+      expect(seen, [expected]);
+      await s.flushed;
+      expect((await service()).settings.value, expected);
+    },
+  );
+
   test('no more than three cities', () async {
     final s = await service();
     for (final id in ['kazan', 'ufa', 'grozny']) {
@@ -100,6 +122,13 @@ void main() {
     }
 
     expect(await s.addTableCity('kazan'), isFalse);
+    locator.location = _kazan;
+    final previous = s.cities.value;
+    expect(
+      await s.addCurrentCity(calculation: const PrayerSettings(fajrAngle: 12)),
+      LocateResult.unavailable,
+    );
+    expect(s.cities.value, previous);
     expect(s.cities.value.all, hasLength(maxPrayerCities));
   });
 

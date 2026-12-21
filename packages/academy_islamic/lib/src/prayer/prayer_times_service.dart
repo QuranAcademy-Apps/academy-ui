@@ -189,7 +189,7 @@ class PrayerTimesService {
     final place = _tables.place(tableId);
     final table = await _tables.table(tableId);
     if (place == null || table == null) return false;
-    return _add(
+    final id = _add(
       PrayerSettings(
         tableAuto: false,
         tableId: tableId,
@@ -198,40 +198,52 @@ class PrayerTimesService {
       ),
       name: place.name,
     );
+    return id != null;
   }
 
-  /// Adds a city at the device's position and selects it; its table is the
-  /// nearest one, if any. Nothing is added when the list is full.
-  Future<LocateResult> addCurrentCity() async {
+  /// Publishes the city with its requested calculation already applied.
+  /// Only automatic additions look for a nearby table.
+  Future<LocateResult> addCurrentCity({PrayerSettings? calculation}) async {
     final location = await _locator.locate();
     if (location == null) return _locator.failure;
-    if (_add(PrayerSettings(location: location))) {
-      await _followPlace(_cities.value.selectedId);
-    }
+    final settings = calculation == null
+        ? PrayerSettings(location: location)
+        : calculation.copyWith(
+            location: location,
+            tableAuto: false,
+            clearTable: true,
+          );
+    final id = _add(settings);
+    if (id == null) return LocateResult.unavailable;
+    if (settings.tableAuto) await _followPlace(id);
     return LocateResult.done;
   }
 
-  bool _add(PrayerSettings settings, {String? name}) {
+  /// Return the inserted ID even if a listener selects another city.
+  int? _add(PrayerSettings settings, {String? name}) {
     final cities = _cities.value;
     if (cities.isEmpty) {
-      // The lone city without a place takes it, keeping what was set up.
       final first = cities.selected;
-      final placed = first.settings.copyWith(
-        location: settings.location,
-        tableAuto: settings.tableAuto,
-        tableId: settings.tableId,
-        table: settings.table,
-      );
+      // Preserve the initial shifts. An explicit calculation replaces
+      // the preset, otherwise keep the user's earlier calculation choices.
+      final placed = settings.tableAuto || settings.tableId != null
+          ? first.settings.copyWith(
+              location: settings.location,
+              tableAuto: settings.tableAuto,
+              tableId: settings.tableId,
+              table: settings.table,
+            )
+          : settings.copyWith(adjustments: first.settings.adjustments);
       _save(cities.replace(first.copyWith(settings: placed).named(name)));
-      return true;
+      return first.id;
     }
-    if (!cities.canAdd) return false;
+    if (!cities.canAdd) return null;
     var id = _clock().millisecondsSinceEpoch;
     while (cities.byId(id) != null) {
       id++;
     }
     _save(cities.add(PrayerCity(id: id, name: name, settings: settings)));
-    return true;
+    return id;
   }
 
   /// Removes the saved city [id]; the last one stays.

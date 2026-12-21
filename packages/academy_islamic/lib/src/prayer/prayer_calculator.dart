@@ -122,7 +122,17 @@ adhan.CalculationParameters _parameters(
       for (final moment in DayMoment.values)
         _moment(moment): settings.adjustmentOf(moment),
     };
-  return parameters;
+  final fajr = settings.fajrAngle;
+  final isha = settings.ishaAngle;
+  if (fajr == null && isha == null) return parameters;
+
+  // Keep the method's seasonal and high-latitude rules. Only a custom Isha
+  // angle replaces the fixed interval of methods such as Umm al-Qura.
+  return parameters.copyWith(
+    fajrAngle: fajr,
+    ishaAngle: isha,
+    ishaInterval: isha == null ? null : 0,
+  );
 }
 
 /// Local noon of the calendar day of [date]: `+24 h` stays on the next

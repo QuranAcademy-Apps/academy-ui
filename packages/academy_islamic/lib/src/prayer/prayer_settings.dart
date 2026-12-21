@@ -47,6 +47,20 @@ enum Prayer { fajr, dhuhr, asr, maghrib, isha }
 /// Largest manual shift of one event, in minutes.
 const maxPrayerAdjustment = 30;
 
+/// Manual solar depression angles, in degrees with tenths precision.
+const minPrayerAngle = 10.0;
+const maxPrayerAngle = 22.0;
+
+double? _readAngle(Object? value) {
+  if (value is! num ||
+      value < minPrayerAngle ||
+      value > maxPrayerAngle ||
+      value * 10 % 1 != 0) {
+    return null;
+  }
+  return value.toDouble();
+}
+
 @immutable
 class PrayerLocation {
   const PrayerLocation(this.latitude, this.longitude);
@@ -81,6 +95,8 @@ class PrayerLocation {
 class PrayerSettings {
   const PrayerSettings({
     this.method = PrayerMethod.auto,
+    this.fajrAngle,
+    this.ishaAngle,
     this.asr = AsrSchool.standard,
     this.highLatitude = PrayerHighLatitude.auto,
     this.adjustments = const {},
@@ -107,6 +123,8 @@ class PrayerSettings {
         PrayerMethod.muslimWorldLeague when firstVersion => PrayerMethod.auto,
         final method => method,
       },
+      fajrAngle: _readAngle(json['fajrAngle']),
+      ishaAngle: _readAngle(json['ishaAngle']),
       asr: enumByName(AsrSchool.values, json['asr'], defaults.asr),
       highLatitude: enumByName(
         PrayerHighLatitude.values,
@@ -137,6 +155,9 @@ class PrayerSettings {
   }
 
   final PrayerMethod method;
+
+  /// Null keeps the corresponding preset, including a fixed Isha interval.
+  final double? fajrAngle, ishaAngle;
   final AsrSchool asr;
   final PrayerHighLatitude highLatitude;
 
@@ -172,6 +193,9 @@ class PrayerSettings {
 
   PrayerSettings copyWith({
     PrayerMethod? method,
+    double? fajrAngle,
+    double? ishaAngle,
+    bool clearAngles = false,
     AsrSchool? asr,
     PrayerHighLatitude? highLatitude,
     Map<DayMoment, int>? adjustments,
@@ -180,19 +204,26 @@ class PrayerSettings {
     String? tableId,
     PrayerTable? table,
     bool clearTable = false,
-  }) => PrayerSettings(
-    method: method ?? this.method,
-    asr: asr ?? this.asr,
-    highLatitude: highLatitude ?? this.highLatitude,
-    adjustments: adjustments ?? this.adjustments,
-    location: location ?? this.location,
-    tableAuto: tableAuto ?? this.tableAuto,
-    tableId: clearTable ? null : tableId ?? this.tableId,
-    table: clearTable ? null : table ?? this.table,
-  );
+  }) {
+    final reset = clearAngles || (method != null && method != this.method);
+    return PrayerSettings(
+      method: method ?? this.method,
+      fajrAngle: fajrAngle ?? (reset ? null : this.fajrAngle),
+      ishaAngle: ishaAngle ?? (reset ? null : this.ishaAngle),
+      asr: asr ?? this.asr,
+      highLatitude: highLatitude ?? this.highLatitude,
+      adjustments: adjustments ?? this.adjustments,
+      location: location ?? this.location,
+      tableAuto: tableAuto ?? this.tableAuto,
+      tableId: clearTable ? null : tableId ?? this.tableId,
+      table: clearTable ? null : table ?? this.table,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'method': method.name,
+    'fajrAngle': ?fajrAngle,
+    'ishaAngle': ?ishaAngle,
     'asr': asr.name,
     'highLatitude': highLatitude.name,
     if (adjustments.isNotEmpty)
@@ -211,6 +242,8 @@ class PrayerSettings {
   bool operator ==(Object other) =>
       other is PrayerSettings &&
       other.method == method &&
+      other.fajrAngle == fajrAngle &&
+      other.ishaAngle == ishaAngle &&
       other.asr == asr &&
       other.highLatitude == highLatitude &&
       mapEquals(other.adjustments, adjustments) &&
@@ -222,6 +255,8 @@ class PrayerSettings {
   @override
   int get hashCode => Object.hash(
     method,
+    fajrAngle,
+    ishaAngle,
     asr,
     highLatitude,
     Object.hashAllUnordered(
