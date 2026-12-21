@@ -36,10 +36,9 @@ class AzkarCatalog {
     };
   }
 
-  /// [json] is `azkar.json`; [hisn] is `hisn.json` («Крепость мусульманина»).
+  /// [json] contains the azkar, dua chapters and collection-only duas.
   factory AzkarCatalog.fromJson(
     Map<String, dynamic> json, {
-    Map<String, dynamic>? hisn,
     Map<String, dynamic>? words,
   }) {
     List<String>? glosses(Object id) => [
@@ -52,13 +51,13 @@ class AzkarCatalog {
           wordGlosses: glosses(item['id'] as int),
         ),
     };
-    /// Adds the Hisn duas of [list] to the corpus.
-    List<Zikr> addHisn(List<dynamic> list) {
+
+    List<Zikr> addDuas(List<dynamic> list) {
       final duas = [
         for (final dua in list.cast<Map<String, dynamic>>())
-          Zikr.fromHisnJson(
+          Zikr.fromDuaJson(
             dua,
-            wordGlosses: glosses(Zikr.hisnId(dua['id'] as String)),
+            wordGlosses: glosses(Zikr.duaId(dua['id'] as String)),
           ),
       ];
       for (final dua in duas) {
@@ -68,13 +67,13 @@ class AzkarCatalog {
     }
 
     // Duas that only a collection lists: no chapter of their own.
-    addHisn(hisn?['collectionDuas'] as List? ?? const []);
-    final chapters = <HisnChapter>[];
-    for (final item in hisn?['chapters'] as List? ?? const []) {
+    addDuas(json['collectionDuas'] as List? ?? const []);
+    final chapters = <DuaChapter>[];
+    for (final item in json['chapters'] as List? ?? const []) {
       final map = item as Map<String, dynamic>;
-      final duas = addHisn(map['duas'] as List);
+      final duas = addDuas(map['duas'] as List);
       chapters.add(
-        HisnChapter(
+        DuaChapter(
           id: map['id'] as int,
           number: chapters.length + 1,
           title: map['title'] as String,
@@ -101,11 +100,9 @@ class AzkarCatalog {
       ],
       chapters: List.unmodifiable(chapters),
       aliases: {
-        for (final document in [json, ?hisn])
-          for (final entry
-              in (document['aliases'] as Map<String, dynamic>? ?? const {})
-                  .entries)
-            int.parse(entry.key): entry.value as int,
+        for (final entry
+            in (json['aliases'] as Map<String, dynamic>? ?? const {}).entries)
+          int.parse(entry.key): entry.value as int,
       },
     );
   }
@@ -115,14 +112,14 @@ class AzkarCatalog {
   final Map<ZikrCategory, List<int>> _collections;
   final List<Fadl> fadail;
 
-  /// «Крепость мусульманина», in book order.
-  final List<HisnChapter> chapters;
+  /// «Дуа на все случаи жизни», in editorial order.
+  final List<DuaChapter> chapters;
 
   /// Reverse indexes, built once: lists and search ask per dhikr.
-  final Map<int, HisnChapter> _chapterOf;
+  final Map<int, DuaChapter> _chapterOf;
   final Map<int, List<ZikrCategory>> _categoriesOf;
 
-  HisnChapter? chapterOf(int zikrId) => _chapterOf[zikrId];
+  DuaChapter? chapterOf(int zikrId) => _chapterOf[zikrId];
 
   Iterable<Zikr> get all => _azkar.values;
 
@@ -146,16 +143,16 @@ extension on List<String> {
   List<String>? get nullIfEmpty => isEmpty ? null : this;
 }
 
-/// One chapter of «Крепость мусульманина».
-class HisnChapter {
-  const HisnChapter({
+/// One chapter of «Дуа на все случаи жизни».
+class DuaChapter {
+  const DuaChapter({
     required this.id,
     required this.number,
     required this.title,
     required this.zikrIds,
   });
 
-  /// Chapter id in the source book (stable).
+  /// Chapter id in the source (stable).
   final int id;
 
   /// 1-based position in the app list.
@@ -163,5 +160,5 @@ class HisnChapter {
   final String title;
   final List<int> zikrIds;
 
-  String get progressKey => 'hisn-$id';
+  String get progressKey => 'dua-$id';
 }

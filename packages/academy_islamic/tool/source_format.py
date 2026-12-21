@@ -1,9 +1,9 @@
-"""One way to write a reference, for the Hisn and the azkar alike.
+"""One way to write a reference, for duas and azkar alike.
 
 `tool/muslim_numbers.tsv` maps numbers of Sahih Muslim as the upstream writes
 them (it mixes two editions) to 'Abd al-Baqi's. `tool/azkar_references.tsv`
 gives azkar the reference the app shows instead of bare collection codes.
-`tool/azkar_hadiths.jsonl` and `tool/hisn_hadiths.jsonl` give azkar and Hisn
+`tool/azkar_hadiths.jsonl` and `tool/dua_hadiths.jsonl` give azkar and
 duas the hadith itself: the matn, and a published translation where one
 exists, never our own.
 """
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MUSLIM_NUMBERS = ROOT / 'tool/muslim_numbers.tsv'
 AZKAR_REFERENCES = ROOT / 'tool/azkar_references.tsv'
 AZKAR_HADITHS = ROOT / 'tool/azkar_hadiths.jsonl'
-HISN_HADITHS = ROOT / 'tool/hisn_hadiths.jsonl'
+DUA_HADITHS = ROOT / 'tool/dua_hadiths.jsonl'
 
 _SPELLINGS = [
     (r"ан-Наса['‘’]и", 'ан-Насаи'),
@@ -87,7 +87,7 @@ def renumbered(text, numbers):
 
 
 def unify_duas(duas):
-    """Rewrites the references of Hisn duas in place."""
+    """Rewrites the references of duas in place."""
     numbers = read_table(MUSLIM_NUMBERS)
     for dua in duas:
         for field in ('source', 'narration', 'note'):

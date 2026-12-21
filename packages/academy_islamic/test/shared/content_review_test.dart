@@ -14,10 +14,9 @@ String _bare(String text) => text.replaceAll(RegExp('[ً-ْٰ]'), '');
 void main() {
   final catalog = AzkarCatalog.fromJson(
     _read('azkar.json'),
-    hisn: _read('hisn.json'),
     words: _read('words.json'),
   );
-  Zikr dua(String key) => catalog.zikr(Zikr.hisnId(key));
+  Zikr dua(String key) => catalog.zikr(Zikr.duaId(key));
 
   test('the matn of az 5 and 20 ends the morning and evening as the cards do', () {
     for (final id in [5, 20]) {

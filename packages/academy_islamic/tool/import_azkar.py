@@ -5,8 +5,9 @@ Source: AvocadoApps/azkar-ios (formerly Jawziyya/azkar-ios), pinned commit.
 The upstream LICENSE is GPL-3.0; see docs/decisions.md (licensing question).
 
 Usage (from packages/academy_islamic):
-  python3 -I tool/import_azkar.py                # download the pinned database
+  python3 -I tool/import_azkar.py                # download both pinned sources
   python3 -I tool/import_azkar.py --db azkar.db  # use a local copy (sha256 checked)
+  python3 -I tool/import_azkar.py --dua-repo PATH  # pinned dua source checkout
   python3 -I tool/import_azkar.py --audio-dir ../../../Zikro/apps/zikro/assets/audio
                                                  # also write the recitations an app bundles
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 
 # `-I` leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from import_dua import dua_id, import_duas  # noqa: E402
 from source_format import add_hadiths, add_references  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,16 +31,14 @@ DATABASE_SHA256 = '7bd24de861293e319ac089498489132cabec711d47be78dbaaca6be728de9
 UPSTREAM = f'https://raw.githubusercontent.com/AvocadoApps/azkar-ios/{PIN}/'
 OUTPUT = ROOT / 'assets/azkar/azkar.json'
 LICENSE_OUTPUT = ROOT / 'assets/azkar/LICENSE.azkar.txt'
-# Written by import_hisn.py, which runs first: collections list some of its duas.
-HISN = ROOT / 'assets/azkar/hisn.json'
 
 # Category order on the home screen.
 CATEGORIES = ['morning', 'evening', 'after-salah', 'night', 'hundred-dua']
 
 # Upstream ships these morning/evening azkar (ids 50-59) in `azkar` but in no
 # group, so no app screen shows them. They are added to the groups here, in
-# the order of the chapter «Слова поминания Аллаха утром и вечером» of Hisn
-# al-Muslim. Each goes before the group's first Quran item (suras and Kursi
+# the order of the chapter «Слова поминания Аллаха утром и вечером».
+# Each goes before the group's first Quran item (suras and Kursi
 # stay last, as in upstream).
 EXTRA_GROUP_AZKAR = {
     'morning': [55, 50, 52, 54, 57, 58, 59],
@@ -50,7 +50,7 @@ EXTRA_GROUP_AZKAR = {
 DROP_GROUP_AZKAR = {'evening': [10]}
 
 # One place per situation (Zikro, 2026-12-03). Appended to a collection after
-# its own azkar; 1030xx are the «Перед сном» duas of hisn.json (Zikr.hisnId),
+# its own azkar; 1030xx are the «Перед сном» duas (Zikr.duaId),
 # in book order, with az 8 where the book has it, so the closing dua stays last.
 COLLECTION_EXTRA = {
     'night': [103004, 103005, 103006, 103007, 103008, 103009, 103010, 8, 103012, 103013],
@@ -58,11 +58,11 @@ COLLECTION_EXTRA = {
 }
 # The upstream group «other» («Важные азкары») is not imported. Three of its
 # azkar are also in hundred-dua and stay there; the rest repeat a situation of
-# hisn.json and are left out: azkar id -> the hisn dua that replaces it, so
+# the dua chapters and are left out: azkar id -> the dua that replaces it, so
 # saved bookmarks follow.
 MERGED_GROUP = 'other'
 ALSO_IN_HUNDRED_DUA = [33, 36, 49]
-MERGED_INTO_HISN = {
+MERGED_INTO_DUA = {
     28: '5-1', 29: '8-1', 30: '8-1', 31: '9-1', 32: '11-1', 34: '13-1',
     35: '15-2', 37: '17-1', 38: '17-2', 39: '17-4',
     40: '71-1', 41: '71-1', 42: '72-1', 43: '72-2', 44: '98-1', 45: '107-1',
@@ -183,7 +183,7 @@ def apply_text_fixes(azkar):
 
 
 # Verse ends of the Quran azkar read as whole verses, as in the mushaf and in
-# Zikro's hisn.json: «۝ N» (the number in Arabic-Indic digits, the verse's own
+# the dua chapters: «۝ N» (the number in Arabic-Indic digits, the verse's own
 # number in the sura) closes the line that ends verse N. {id: {line index:
 # verse}}; a basmala line carries none. The Quranic duas (1001+) and az 13 quote
 # parts of verses inside a supplication and stay unnumbered.
@@ -264,20 +264,17 @@ def add_own_azkar(azkar, groups):
 
 
 def arrange(azkar, groups):
-    """(azkar, dropped id -> replacing hisn id); updates `groups`."""
+    """(azkar, dropped id -> replacing dua id); updates `groups`."""
     merged = groups.pop(MERGED_GROUP)
-    assert sorted(merged) == sorted([*MERGED_INTO_HISN, *ALSO_IN_HUNDRED_DUA]), merged
+    assert sorted(merged) == sorted([*MERGED_INTO_DUA, *ALSO_IN_HUNDRED_DUA]), merged
     assert set(ALSO_IN_HUNDRED_DUA) <= set(groups['hundred-dua'])
     for group, extra in COLLECTION_EXTRA.items():
         assert not set(extra) & set(groups[group]), group
         groups[group] = groups[group] + extra
     used = {id for ids in groups.values() for id in ids}
-    assert not used & set(MERGED_INTO_HISN), used & set(MERGED_INTO_HISN)
-    aliases = {}
-    for id, key in MERGED_INTO_HISN.items():
-        chapter, index = map(int, key.split('-'))
-        aliases[str(id)] = 100000 + chapter * 100 + index
-    return [z for z in azkar if z['id'] not in MERGED_INTO_HISN], aliases
+    assert not used & set(MERGED_INTO_DUA), used & set(MERGED_INTO_DUA)
+    aliases = {str(id): dua_id(key) for id, key in MERGED_INTO_DUA.items()}
+    return [z for z in azkar if z['id'] not in MERGED_INTO_DUA], aliases
 
 
 def load(database):
@@ -338,41 +335,46 @@ def load(database):
 def validate(document):
     ids = {z['id'] for z in document['azkar']}
     assert len(ids) == len(document['azkar'])
-    hisn = json.loads(HISN.read_text(encoding='utf-8'))
-    duas = [d for c in hisn['chapters'] for d in c['duas']] + hisn['collectionDuas']
-    hisn_ids = set()
-    for dua in duas:
-        chapter, index = map(int, dua['id'].split('-'))
-        hisn_ids.add(100000 + chapter * 100 + index)
-    assert set(document['aliases'].values()) <= hisn_ids
-    assert set(hisn['aliases'].values()) <= ids
-    for z in document['azkar']:
+    duas = [d for c in document['chapters'] for d in c['duas']] + document['collectionDuas']
+    ids.update(dua_id(dua['id']) for dua in duas)
+    assert len(ids) == len(document['azkar']) + len(duas)
+    assert set(document['aliases'].values()) <= ids
+    assert not ids.intersection(map(int, document['aliases']))
+    for z in [*document['azkar'], *duas]:
         assert z.get('arabic') and z.get('translation'), z['id']
         assert z['repeats'] >= 1
     for category in document['categories']:
         assert category['azkarIds'], category['id']
-        assert set(category['azkarIds']) <= ids | hisn_ids, category['id']
+        assert set(category['azkarIds']) <= ids, category['id']
     assert [c['id'] for c in document['categories']] == CATEGORIES
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--db', type=Path)
+    parser.add_argument('--dua-repo', type=Path)
     parser.add_argument('--audio-dir', type=Path)
     args = parser.parse_args()
     data = args.db.read_bytes() if args.db else fetch('Azkar/Resources/azkar.db')
     assert digest(data) == DATABASE_SHA256, 'Unexpected upstream database'
-    license_text = (
-        args.db.parents[2].joinpath('LICENSE').read_bytes()
-        if args.db and args.db.parents[2].joinpath('LICENSE').exists()
-        else fetch('LICENSE')
-    )
+    license_path = args.db.resolve().parents[2] / 'LICENSE' if args.db else None
+    license_text = license_path.read_bytes() if license_path and license_path.is_file() else fetch('LICENSE')
     with tempfile.TemporaryDirectory() as temp:
         database = Path(temp) / 'azkar.db'
         database.write_bytes(data)
         azkar, groups, fadail, aliases = load(database)
+    duas = import_duas(args.dua_repo)
+    # The additional morning/evening recordings have a separate upstream prefix.
+    audio = {}
+    for record in azkar:
+        if name := record.get('audio'):
+            if 50 <= record['id'] <= 59:
+                record['audio'] = 'dua_' + name.split('_', 1)[1]
+            audio[name] = record['audio']
     document = {
         'version': 1,
+        'title': 'Азкары и дуа',
+        'duaTitle': 'Дуа на все случаи жизни',
         'provenance': {
             'repository': 'AvocadoApps/azkar-ios',
             'commit': PIN,
@@ -380,14 +382,16 @@ def main():
             'databaseSha256': DATABASE_SHA256,
             'license': 'GPL-3.0 (see LICENSE.azkar.txt)',
             'credits': 'https://azkar.ru',
+            'duas': duas['provenance'],
         },
         'categories': [{'id': c, 'azkarIds': groups[c]} for c in CATEGORIES],
         'azkar': azkar,
         'fadail': fadail,
-        'aliases': aliases,
+        'chapters': duas['chapters'],
+        'collectionDuas': duas['collectionDuas'],
+        'aliases': {**aliases, **duas['aliases']},
     }
     validate(document)
-    audio = sorted({z['audio'] for z in azkar if 'audio' in z})
     if args.audio_dir:
         args.audio_dir.mkdir(parents=True, exist_ok=True)
     for name in audio if args.audio_dir else []:
@@ -397,7 +401,7 @@ def main():
             if local and local.exists()
             else fetch(f'Azkar/Resources/Audios/{name}')
         )
-        (args.audio_dir / name).write_bytes(data)
+        (args.audio_dir / audio[name]).write_bytes(data)
     OUTPUT.write_text(
         json.dumps(document, ensure_ascii=False, indent=1) + '\n', encoding='utf-8'
     )

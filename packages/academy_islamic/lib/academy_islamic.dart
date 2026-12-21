@@ -4,7 +4,7 @@ library;
 export 'src/azkar/azkar_catalog.dart';
 export 'src/azkar/azkar_corpus.dart';
 export 'src/azkar/azkar_search.dart';
-export 'src/azkar/hisn_section.dart';
+export 'src/azkar/dua_section.dart';
 export 'src/azkar/zikr.dart';
 export 'src/azkar/zikr_category.dart';
 export 'src/azkar/zikr_words.dart';

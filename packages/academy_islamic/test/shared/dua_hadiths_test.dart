@@ -1,19 +1,11 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:academy_islamic/academy_islamic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, dynamic> _read(String file) =>
-    jsonDecode(File('assets/azkar/$file').readAsStringSync())
-        as Map<String, dynamic>;
+import '../support/test_catalog.dart';
 
 void main() {
-  final catalog = AzkarCatalog.fromJson(
-    _read('azkar.json'),
-    hisn: _read('hisn.json'),
-  );
-  Zikr dua(String key) => catalog.zikr(Zikr.hisnId(key));
+  final catalog = loadTestCatalog();
+  Zikr dua(String key) => catalog.zikr(Zikr.duaId(key));
 
   test('counters named by the hadith are set (owner, 2026-12-04)', () {
     expect(dua('126-1').repeats, 7);
@@ -34,7 +26,7 @@ void main() {
     }
   });
 
-  test('a Hisn dua carries its matn, translation and credit', () {
+  test('a dua carries its matn, translation and credit', () {
     final hadith = dua('3-1').hadith!;
     expect(hadith.arabic, startsWith('عَنْ حُذَيْفَةَ'));
     // Without the marks (their order differs between sources); the compiler's
@@ -101,7 +93,10 @@ void main() {
         reason: key,
       );
     }
-    expect(dua('25-1').hadith!.translation, contains('благословение на Ибрахима'));
+    expect(
+      dua('25-1').hadith!.translation,
+      contains('благословение на Ибрахима'),
+    );
   });
 
   test('the matn matches what its translation says', () {

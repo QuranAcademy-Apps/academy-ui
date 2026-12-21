@@ -18,13 +18,13 @@ class Zikr {
     this.wordGlosses,
   });
 
-  /// A supplication of «Крепость мусульманина» (the app's `hisn.json`).
-  /// [id] is synthetic and stable: see [hisnId].
-  factory Zikr.fromHisnJson(
+  /// A supplication in a chapter or a collection.
+  /// [id] is synthetic and stable: see [duaId].
+  factory Zikr.fromDuaJson(
     Map<String, dynamic> json, {
     List<String>? wordGlosses,
   }) => Zikr(
-    id: hisnId(json['id'] as String),
+    id: duaId(json['id'] as String),
     repeats: json['repeats'] as int? ?? 1,
     title: json['title'] as String?,
     arabic: json['arabic'] as String,
@@ -38,14 +38,14 @@ class Zikr {
 
   /// `"29-11"` (chapter 29, dua 11) → 102911. Keeps favorites and progress
   /// stable across imports.
-  static int hisnId(String key) {
+  static int duaId(String key) {
     final [chapter, index] = key.split('-').map(int.parse).toList();
-    return hisnIdBase + chapter * 100 + index;
+    return duaIdBase + chapter * 100 + index;
   }
 
-  static const hisnIdBase = 100000;
+  static const duaIdBase = 100000;
 
-  bool get isHisn => id >= hisnIdBase;
+  bool get isDua => id >= duaIdBase;
 
   factory Zikr.fromJson(
     Map<String, dynamic> json, {

@@ -1,40 +1,30 @@
-#!/usr/bin/env python3
-"""Reproducible import of «Крепость мусульманина» (Hisn al-Muslim) chapters.
+"""Import the chapters for tool/import_azkar.py.
 
 Source: shakhbanov/dua-from-sunna (dua.shakhbanov.org), pinned commit, files
 `data/chapters/NNN-*.ts` (Arabic word grid, Russian translation, notes,
 sources). The TypeScript object literals are parsed as data — the upstream
 code is never executed. The repository has no LICENSE; using it is the app owner's decision
 (CHANGELOG 0.5.0).
-
-Usage:
-  python3 -I tool/import_hisn.py --repo PATH   # local clone at the pinned commit
-  python3 -I tool/import_hisn.py               # shallow-clone the pinned commit
 """
-import argparse
 import json
 import re
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-# `-I` leaves the script's folder off the path.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from source_format import HISN_HADITHS, add_hadiths, unify_duas  # noqa: E402
+from source_format import DUA_HADITHS, add_hadiths, unify_duas
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'https://github.com/shakhbanov/dua-from-sunna.git'
 PIN = 'fe48028563cc91820c61dc0f789a3eaac4cf6c90'
-OUTPUT = ROOT / 'assets/azkar/hisn.json'
-LINES = ROOT / 'tool/hisn_lines.jsonl'
+LINES = ROOT / 'tool/dua_lines.jsonl'
 # Text corrections from the audit (docs/tasks/2026-11-14-azkar-text-review):
 # {"id", "field", "before", "after"} per line, applied after the line breaks;
 # `before` must occur exactly once in the field.
-TEXT_FIXES = ROOT / 'tool/hisn_text_fixes.jsonl'
+TEXT_FIXES = ROOT / 'tool/dua_text_fixes.jsonl'
 # Situations (own wording, decisions #65): id, situation, label, upstream
 # title. The upstream title must match, so a changed source chapter is noticed.
-TITLES = ROOT / 'tool/hisn_titles.tsv'
+TITLES = ROOT / 'tool/dua_titles.tsv'
 
 # Chapter 1 is the author's preface (no supplications). Chapter 29 (morning
 # and evening) duplicates the morning and evening collections of azkar.json.
@@ -142,7 +132,7 @@ def ru(value):
 def lines_of(item_id, sync, translation, breaks):
     """Arabic and translation broken into matching lines.
 
-    `tool/hisn_lines.json` holds hand-made breaks per dua (read from the Arabic
+    `tool/dua_lines.jsonl` holds hand-made breaks per dua (read from the Arabic
     and the translation together): `a` are 1-based Arabic word numbers and `r`
     1-based translation token numbers after which a line ends. Duas without an
     entry stay on one line.
@@ -191,7 +181,7 @@ def merge_situations(chapters):
         if line and not line.startswith('#'):
             id, situation, label, full = line.split('\t')
             rows[int(id)] = (situation, label, full)
-    assert set(rows) == {c['id'] for c in chapters}, 'hisn_titles.tsv is out of date'
+    assert set(rows) == {c['id'] for c in chapters}, 'dua_titles.tsv is out of date'
     merged = {}
     for chapter in chapters:
         situation, label, full = rows[chapter['id']]
@@ -207,8 +197,8 @@ def merge_situations(chapters):
     return result
 
 
-def hisn_id(key):
-    """`Zikr.hisnId` of the app."""
+def dua_id(key):
+    """`Zikr.duaId` of the app."""
     chapter, index = map(int, key.split('-'))
     return 100000 + chapter * 100 + index
 
@@ -225,7 +215,7 @@ def arrange(chapters):
             if dua['id'] not in DUPLICATES:
                 collection.append(dua)
     assert set(DUPLICATES) <= found, 'source chapters 27 or 30 changed'
-    aliases = {str(hisn_id(key)): id for key, id in DUPLICATES.items()}
+    aliases = {str(dua_id(key)): id for key, id in DUPLICATES.items()}
     return kept, collection, aliases
 
 
@@ -233,11 +223,10 @@ def document(chapters):
     situations, collection, aliases = arrange(chapters)
     duas = [d for c in situations for d in c['duas']] + collection
     unify_duas(duas)
-    add_hadiths(duas, HISN_HADITHS)
+    add_hadiths(duas, DUA_HADITHS)
     return {
-        'version': 1,
         'provenance': {
-            'title': 'Крепость мусульманина (Hisn al-Muslim), Саид аль-Кахтани',
+            'author': 'Саид аль-Кахтани',
             'repository': 'shakhbanov/dua-from-sunna',
             'commit': PIN,
             'license': 'not specified upstream (see CHANGELOG 0.5.0)',
@@ -246,13 +235,6 @@ def document(chapters):
         'collectionDuas': collection,
         'aliases': aliases,
     }
-
-
-def write(chapters):
-    OUTPUT.write_text(
-        json.dumps(document(chapters), ensure_ascii=False, indent=1) + '\n',
-        encoding='utf-8',
-    )
 
 
 def load(repo):
@@ -298,12 +280,8 @@ def load(repo):
     return merge_situations(chapters)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--repo', type=Path)
-    args = parser.parse_args()
+def import_duas(repo=None):
     with tempfile.TemporaryDirectory() as temp:
-        repo = args.repo
         if repo is None:
             repo = Path(temp) / 'repo'
             subprocess.run(['git', 'clone', '-q', REPOSITORY, str(repo)], check=True)
@@ -317,9 +295,4 @@ def main():
     ids = [d['id'] for c in chapters for d in c['duas']]
     assert len(ids) == len(set(ids))
     assert len(chapters) >= 50, len(chapters)
-    write(chapters)
-    print(f'Read {len(chapters)} chapters, {len(ids)} duas -> {OUTPUT}')
-
-
-if __name__ == '__main__':
-    main()
+    return document(chapters)

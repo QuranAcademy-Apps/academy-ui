@@ -19,7 +19,7 @@ class _DiskBundle extends CachingAssetBundle {
 }
 
 void main() {
-  test('every corpus and Hisn text has one gloss per word', () async {
+  test('every dhikr and dua has one gloss per word', () async {
     final catalog = await AzkarCorpus.load(_DiskBundle());
     final problems = <String>[];
     // 170 azkar, 209 duas in chapters, 9 of collections.
@@ -51,11 +51,12 @@ void main() {
       _DiskBundle(),
       words: {
         '1': ['own'],
-        '100301': ['hisn'],
+        '100301': ['dua'],
       },
     );
     expect(catalog.zikr(1).wordGlosses, ['own']);
     expect(catalog.zikr(2).wordGlosses, own['2']);
+    expect(catalog.zikr(100301).wordGlosses, ['dua']);
   });
 
   test('the catalog read without the bundle has no glosses', () {

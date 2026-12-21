@@ -9,15 +9,15 @@
   опубликованные таблицы муфтиятов (`assets/prayer_tables`, 310 мест на 2026 год)
   и расчёт `adhan_dart` там, где таблицы нет. `prayerSnapshot` даёт времена дня и
   ближайший намаз, `resolvePrayerMethod` — метод по региону.
-- **Азкары и дуа** — `AzkarCorpus.load` читает `assets/azkar/azkar.json`
-  (утренние, вечерние, после намаза, перед сном, дуа из Корана и Сунны); `import_hisn.py` запускается раньше `import_azkar.py`: подборки ссылаются на дуа «Крепости». «Крепость
-  мусульманина» (`assets/azkar/hisn.json`, `HisnSection.group`; импорт —
-  `tool/import_hisn.py`) загружается вместе с ним, лицензия её источника не
-  указана (CHANGELOG 0.5.0). Хадис за зикром — `Zikr.hadith` (матн и
-  опубликованный перевод, `tool/azkar_hadiths.jsonl`, `tool/hisn_hadiths.jsonl`). Пословные глоссы корпуса и «Крепости» (`Zikr.wordGlosses`, `assets/azkar/words.json`)
-  загружаются вместе с ним; правятся в `tool/words_ru.tsv`, затем
-  `python3 -I tool/import_words.py` (падает, если у текста нет строки или число
-  ячеек не равно числу слов).
+- **Азкары и дуа** — `AzkarCorpus.load` читает один каталог
+  `assets/azkar/azkar.json` и пословные переводы `assets/azkar/words.json`.
+  В каталоге 170 азкаров, 209 дуа в 55 главах «Дуа на все случаи жизни» и
+  9 дуа в подборке перед сном. `DuaSection.group` группирует главы по темам.
+  Для загрузки собственного снимка используйте
+  `AzkarCatalog.fromJson(document, words: glosses)`. Сохранённые идентификаторы
+  разрешаются через `AzkarCatalog.currentId`. Тексты хадисов и опубликованные
+  переводы для `Zikr.hadith` хранятся в `tool/azkar_hadiths.jsonl` и
+  `tool/dua_hadiths.jsonl`.
 - **Транскрипция** — `ArabicTranscriber.lines/text(arabic, scheme)` читает
   арабский с огласовками в кириллицу по правилам четырёх традиций
   (`TranscriptionScheme`: общая, вайнахская, дагестанская, татарская).
@@ -50,9 +50,15 @@ iOS и Android: разрешение «при использовании» на 
 
 ## Данные
 
-- Азкары: `python3 -I tool/import_azkar.py` (закреплённый коммит azkar-ios,
-  лицензия GPL-3.0 — `assets/azkar/LICENSE.azkar.txt`). Аудио приложение
-  получает через `--audio-dir`.
+- Команда `python3 -I tool/import_azkar.py` собирает каталог из закреплённых
+  версий [azkar-ios](https://github.com/AvocadoApps/azkar-ios)
+  (GPL-3.0, `assets/azkar/LICENSE.azkar.txt`) и
+  [dua-from-sunna](https://github.com/shakhbanov/dua-from-sunna)
+  (Саид аль-Кахтани, лицензия в репозитории не указана, см. CHANGELOG 0.5.0).
+  Для локальной сборки укажите `--db PATH` и `--dua-repo PATH`, для выгрузки
+  аудио в каталог приложения добавьте `--audio-dir PATH`.
+- Затем выполните `python3 -I tool/import_words.py`. Импортёр сверяет число
+  ячеек в `tool/words_ru.tsv` с числом арабских слов каждого текста.
 - Таблицы: `tool/prayer_tables/README.md`. Базовые российские таблицы
   покрывают 2026 год. Дополнительные календари Казахстана, ОАЭ, Кыргызстана,
   Сингапура и местные расчётные расписания Европы загружаются из отдельных

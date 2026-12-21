@@ -1,7 +1,7 @@
 import 'azkar_catalog.dart';
 
-/// Thematic sections of «Крепость мусульманина», following the book order.
-enum HisnSection {
+/// Thematic sections of «Дуа на все случаи жизни».
+enum DuaSection {
   sleep({3, 30, 31, 32, 33}),
   home({4, 5, 6, 7, 8, 9, 10, 11, 12, 13}),
   prayer({14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 34, 35}),
@@ -18,21 +18,21 @@ enum HisnSection {
   hajj({117, 118, 119, 120, 121, 122, 123}),
   other({});
 
-  const HisnSection(this.chapterIds);
+  const DuaSection(this.chapterIds);
 
   /// Source chapter ids; unknown chapters fall into [other].
   final Set<int> chapterIds;
 
-  static HisnSection of(HisnChapter chapter) {
+  static DuaSection of(DuaChapter chapter) {
     for (final section in values) {
       if (section.chapterIds.contains(chapter.id)) return section;
     }
     return other;
   }
 
-  /// Non-empty sections with their chapters, in book order.
-  static List<(HisnSection, List<HisnChapter>)> group(
-    List<HisnChapter> chapters,
+  /// Non-empty sections with their chapters, in editorial order.
+  static List<(DuaSection, List<DuaChapter>)> group(
+    List<DuaChapter> chapters,
   ) => [
     for (final section in values)
       if (chapters.where((c) => of(c) == section).toList() case final list

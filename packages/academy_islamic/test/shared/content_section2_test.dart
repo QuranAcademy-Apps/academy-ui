@@ -16,10 +16,9 @@ String _bare(String text) =>
 void main() {
   final catalog = AzkarCatalog.fromJson(
     _read('azkar.json'),
-    hisn: _read('hisn.json'),
     words: _read('words.json'),
   );
-  Zikr dua(String key) => catalog.zikr(Zikr.hisnId(key));
+  Zikr dua(String key) => catalog.zikr(Zikr.duaId(key));
 
   test('no handwritten transliteration is left: the app generates it', () {
     expect(catalog.all.where((z) => z.transliteration != null), isEmpty);
