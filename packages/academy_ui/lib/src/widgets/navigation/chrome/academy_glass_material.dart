@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import '../../../theme/academy_theme.dart';
 
@@ -32,8 +33,8 @@ class _MaterialClipper extends CustomClipper<RSuperellipse> {
       radius != old.radius || dark != old.dark;
 }
 
-/// Near-opaque tinted glass: soft backdrop blur, top/bottom edge light and an
-/// outside shadow. Used by [AcademyChromeStyle.glass] navigation surfaces only.
+/// Tinted glass with edge light, an outside shadow and optional backdrop blur.
+/// Used by [AcademyChromeStyle.glass] navigation surfaces.
 class AcademyGlassMaterial extends StatelessWidget {
   const AcademyGlassMaterial({
     super.key,
@@ -52,68 +53,96 @@ class AcademyGlassMaterial extends StatelessWidget {
     final colors = AcademyChromeTheme.colorsOf(context);
     final customFill = colors.glassFill;
     final opacity = density.clamp(0.0, 1.0);
-    final fill = customFill != null
-        ? [customFill, customFill, customFill]
-        : dark
-        ? const [Color(0xFF313233), Color(0xFF313233), Color(0xFF313233)]
-        : const [Color(0xFFF6F6F6), Color(0xFFF6F6F6), Color(0xFFFFFFFF)];
+    final fillSurface = _fill(customFill, dark, opacity);
+    final clipper = _MaterialClipper(radius, dark);
+    final shadow = BoxShadow(
+      color: (colors.glassShadow ?? CupertinoColors.black).withValues(
+        alpha: dark ? .02 : .035,
+      ),
+      blurRadius: 2.5,
+      offset: const Offset(0, 1.5),
+    );
+    final rim = CustomPaint(
+      size: Size.infinite,
+      painter: _GlassStrokePainter(
+        radius: radius,
+        dark: dark,
+        rim: colors.glassRim,
+        edge: colors.glassEdge,
+      ),
+    );
+    final rimAppearance = (radius, dark, colors.glassRim, colors.glassEdge);
+    final pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context);
+
+    if (opacity == 1 &&
+        pixelRatio != null &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      // Pad the image to include the soft shadow outside the control.
+      final outset = (12 * pixelRatio).ceil() / pixelRatio;
+      return Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -outset,
+            top: -outset,
+            right: -outset,
+            bottom: -outset,
+            child: IgnorePointer(
+              child: _GlassDecorationSnapshot(
+                appearance: (rimAppearance, customFill, shadow),
+                waitForStableSize: true,
+                child: Padding(
+                  padding: EdgeInsets.all(outset),
+                  child: _OutsideShadow(
+                    radius: radius,
+                    dark: dark,
+                    shadow: shadow,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRSuperellipse(clipper: clipper, child: fillSurface),
+                        rim,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      );
+    }
+
     return _OutsideShadow(
       radius: radius,
       dark: dark,
-      shadow: BoxShadow(
-        color: (colors.glassShadow ?? CupertinoColors.black).withValues(
-          alpha: dark ? .02 : .035,
-        ),
-        blurRadius: 2.5,
-        offset: const Offset(0, 1.5),
-      ),
+      shadow: shadow,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
           Positioned.fill(
             child: ClipRSuperellipse(
-              clipper: _MaterialClipper(radius, dark),
-              child: BackdropFilter(
-                // A fully opaque fill hides every backdrop pixel. Preserve the
-                // accepted near-opaque material; only skip an invisible filter.
-                enabled: opacity < 1 && blurSigma > 0,
-                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final circular = bounds.maxWidth <= bounds.maxHeight * 1.1;
-                    final localFill = customFill == null && !dark && circular
-                        ? const [
-                            Color(0xFFF8F8F8),
-                            Color(0xFFF8F8F8),
-                            Color(0xFFFFFFFF),
-                          ]
-                        : fill;
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: localFill
-                              .map((c) => c.withValues(alpha: opacity))
-                              .toList(),
-                          stops: !dark && circular
-                              ? const [0, .4, 1]
-                              : const [0, .18, .86],
-                        ),
+              clipper: clipper,
+              child: opacity < 1 && blurSigma > 0
+                  ? BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: blurSigma,
+                        sigmaY: blurSigma,
                       ),
-                    );
-                  },
-                ),
-              ),
+                      child: fillSurface,
+                    )
+                  : fillSurface,
             ),
           ),
           Positioned.fill(
             child: IgnorePointer(
-              child: _GlassRim(
-                radius: radius,
-                dark: dark,
-                rim: colors.glassRim,
-                edge: colors.glassEdge,
+              child: _GlassDecorationSnapshot(
+                appearance: rimAppearance,
+                child: rim,
               ),
             ),
           ),
@@ -122,28 +151,60 @@ class AcademyGlassMaterial extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fill(Color? customFill, bool dark, double opacity) {
+    final fill = customFill != null
+        ? [customFill, customFill, customFill]
+        : dark
+        ? const [Color(0xFF313233), Color(0xFF313233), Color(0xFF313233)]
+        : const [Color(0xFFF6F6F6), Color(0xFFF6F6F6), Color(0xFFFFFFFF)];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final circular = bounds.maxWidth <= bounds.maxHeight * 1.1;
+        final localFill = customFill == null && !dark && circular
+            ? const [Color(0xFFF8F8F8), Color(0xFFF8F8F8), Color(0xFFFFFFFF)]
+            : fill;
+        final stops = !dark && circular
+            ? const [0.0, .4, 1.0]
+            : const [0.0, .18, .86];
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: localFill
+                  .map((c) => c.withValues(alpha: opacity))
+                  .toList(),
+              stops: stops,
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
-/// The edge light, rasterized once. Its 17 to 25 strokes would otherwise be
-/// drawn again on every frame the screen moves: Impeller has no raster cache,
-/// so a [RepaintBoundary] alone does not spare that.
-class _GlassRim extends StatefulWidget {
-  const _GlassRim({
-    required this.radius,
-    required this.dark,
-    required this.rim,
-    required this.edge,
+/// Caches the decoration independently of its interactive content.
+class _GlassDecorationSnapshot extends StatefulWidget {
+  const _GlassDecorationSnapshot({
+    required this.appearance,
+    this.waitForStableSize = false,
+    required this.child,
   });
-  final double radius;
-  final bool dark;
-  final Color? rim, edge;
+
+  final Object appearance;
+  final bool waitForStableSize;
+  final Widget child;
 
   @override
-  State<_GlassRim> createState() => _GlassRimState();
+  State<_GlassDecorationSnapshot> createState() =>
+      _GlassDecorationSnapshotState();
 }
 
-class _GlassRimState extends State<_GlassRim> {
+class _GlassDecorationSnapshotState extends State<_GlassDecorationSnapshot> {
   final _snapshot = SnapshotController(allowSnapshotting: true);
+  Key? _pendingKey;
+  Key? _readyKey;
 
   @override
   void dispose() {
@@ -152,21 +213,47 @@ class _GlassRimState extends State<_GlassRim> {
   }
 
   @override
-  Widget build(BuildContext context) => SnapshotWidget(
-    // A snapshot ignores repaints of its child: a new look needs a new one.
-    key: ValueKey((widget.radius, widget.dark, widget.rim, widget.edge)),
-    controller: _snapshot,
-    autoresize: true,
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _GlassStrokePainter(
-        radius: widget.radius,
-        dark: widget.dark,
-        rim: widget.rim,
-        edge: widget.edge,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDevicePixelRatioOf(context) == null) {
+      return widget.child;
+    }
+
+    if (!widget.waitForStableSize) {
+      return SnapshotWidget(
+        key: ValueKey(widget.appearance),
+        controller: _snapshot,
+        autoresize: true,
+        child: widget.child,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final key = ValueKey((constraints.biggest, widget.appearance));
+        if (_readyKey == key) {
+          _pendingKey = null;
+          return SnapshotWidget(
+            key: key,
+            controller: _snapshot,
+            child: widget.child,
+          );
+        }
+
+        // Expanding controls paint directly while their geometry changes.
+        // Snapshotting every intermediate size would add a raster pass per tick.
+        if (_pendingKey != key) {
+          _pendingKey = key;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _pendingKey != key) return;
+            setState(() {
+              _readyKey = key;
+              _pendingKey = null;
+            });
+          });
+        }
+        return widget.child;
+      },
+    );
+  }
 }
 
 /// Reference captures are 144 DPI (2 image pixels per logical point).
