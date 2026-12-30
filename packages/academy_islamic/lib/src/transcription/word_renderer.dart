@@ -51,7 +51,9 @@ class WordRenderer {
     this.pause = true,
   }) : l = word.letters,
        god = word.isGod,
-       open = !lineStart && (prev?.endsOpen ?? false),
+       open =
+           !lineStart &&
+           ((prev?.endsOpen ?? false) || (prev?.endsInTanwin ?? false)),
        last = word.letters.length - 1,
        endIdx = _endIndex(word.letters),
        stop = lineEnd && pause && rules.pause != null,
@@ -97,6 +99,10 @@ class WordRenderer {
 
   /// Letters that swallow the lam of the article ("ash-shams").
   static const _sunLetters = 'تثدذرزسشصضطظلن';
+
+  /// Words that start with "ا" + bare "ل" as a root letter, not the definite
+  /// article (imperatives such as "الْبَسْ" = "ilbas").
+  static const _nonArticle = {'البس'};
 
   /// Tatar: letters that take а/у/ы instead of ә/ү/и.
   static const _backLetters = 'قصضطظغخ';
@@ -158,7 +164,7 @@ class WordRenderer {
   /// Tatar picks a vowel by the consonant it follows.
   String _back(ArabicLetter? c, String kind) {
     final base = c?.base ?? '';
-    final isBack = _backLetters.contains(base);
+    final isBack = base.isNotEmpty && _backLetters.contains(base);
     return switch (kind) {
       'a' => isBack || base == 'ر' ? 'а' : 'ә',
       'u' => isBack ? 'у' : 'ү',
@@ -242,7 +248,9 @@ class WordRenderer {
       i == 1 && l.length > 2 && 'وفبكل'.contains(l[0].base) && l[0].hasVowel;
 
   bool _article(int i) =>
-      _isAlif(i) && _bareLam(i + 1) && (i == 0 || _prefix(i));
+      _isAlif(i) &&
+      _bareLam(i + 1) &&
+      (i == 0 ? !_nonArticle.contains(word.skeleton) : _prefix(i));
 
   static String _double(String c) => c == 'дж' || c == 'дз' ? 'д$c' : '$c$c';
 
@@ -321,14 +329,22 @@ class WordRenderer {
         // previous one ("ма‑стата‘ту", "мастатӏоӏт").
         _elided = Elision.wasla;
       } else {
-        _out.write(_vowels(third != null && third.damma ? 'u' : 'i'));
+        final v = l[0].kasra
+            ? 'i'
+            : l[0].damma
+            ? 'u'
+            : l[0].fatha
+            ? 'a'
+            : (third != null && third.damma ? 'u' : 'i');
+        _out.write(_vowels(v));
       }
     } else if (p != null &&
         !isAna &&
         // The alif after a bare waw only spells the plural ("آمَنُوا").
         !(p.base == 'و' && !p.hasVowel) &&
         (p.fatha || _implied(i - 1) == 'a') &&
-        !(i == 1 && l.length > 2 && l[2].sukun)) {
+        l[i].base != 'ٱ' &&
+        !(i == 1 && l.length > 2 && (l[2].sukun || l[2].shadda))) {
       // Long ā: the short vowel is already written, add the length.
       _out.write(rules.tatar ? _short('a', p) : rules.longA);
     }
@@ -340,7 +356,12 @@ class WordRenderer {
     switch (c.base) {
       case 'آ':
         // After a fatha it only lengthens that vowel ("шифәә").
-        if (p != null && p.fatha && !(i == 1 && _prefix(1))) {
+        if (i == 1 && _prefix(1)) {
+          if (rules.hyphenBeforeHamza || rules.tatar) {
+            _out.write(nonBreakingHyphen);
+          }
+          _out.write(_vowels('A'));
+        } else if (p != null && p.fatha) {
           _out.write(rules.tatar ? _short('a', p) : rules.longA);
         } else {
           _out.write(_vowels('A'));
@@ -400,10 +421,18 @@ class WordRenderer {
 
   void _ya(int i, ArabicLetter c, ArabicLetter? p) {
     final impliedI = p != null && _implied(i - 1) == 'i';
-    if (!c.hasVowel &&
+    final stopVowel =
+        stop &&
+        i == endIdx &&
         !c.shadda &&
+        c.hasVowel &&
         p != null &&
-        (p.kasra || p.kasratan || impliedI)) {
+        p.kasra;
+    if ((!c.hasVowel &&
+            !c.shadda &&
+            p != null &&
+            (p.kasra || p.kasratan || impliedI)) ||
+        stopVowel) {
       _out.write(
         rules.tatar
             // After «ый» the long ī only adds «и»: «мүттәкыйинә».
@@ -430,7 +459,11 @@ class WordRenderer {
 
   void _hamza(int i, ArabicLetter c, ArabicLetter? p) {
     var starts = i == 0 || i == _afterArticle;
-    if (!starts && i == 1 && rules.hyphenBeforeHamza && _prefix(1)) {
+    if (!starts &&
+        i == 1 &&
+        rules.hyphenBeforeHamza &&
+        _prefix(1) &&
+        c.hasVowel) {
       _out.write(nonBreakingHyphen);
       starts = true;
     }
@@ -468,20 +501,45 @@ class WordRenderer {
     // A lam is soft: "ль" with sukun, "ля" with a short fatha opening a word
     // ("лям", "ляхӏу", but "ю́лад").
     final soft = rules.softLam && c.base == 'ل' && (!c.shadda || i == 0);
-    if (rules.tatar &&
-        i == 1 &&
+    if (i == 1 &&
         c.base == 'ل' &&
         closing &&
         l[0].base == 'ل' &&
         l[0].kasra &&
         l.length > 2) {
-      // «li» + the article: «лил-мүттәкыйинә».
-      _out.write('л$nonBreakingHyphen');
+      final next = l[2];
+      // "لِلظَّالِمِينَ": the alif of the article is omitted after "لِ", and
+      // its lam assimilates into the following sun letter.
+      if (next.shadda && _sunLetters.contains(next.base)) {
+        final target = rules.consonants[next.base] ?? '';
+        _out.write(target);
+        if (rules.article != ArticleStyle.dagestan) {
+          _out.write(nonBreakingHyphen);
+        }
+        _single = 2;
+        return;
+      }
+      if (rules.tatar) {
+        // «li» + the article: «лил-мүттәкыйинә».
+        _out.write('л$nonBreakingHyphen');
+        return;
+      }
+    }
+    // Idgham mutajanisayn ("وَعَدتَّنَا"): bare د before ت with shadda merges
+    // completely into ت.
+    if (c.base == 'د' &&
+        !c.hasVowel &&
+        !c.shadda &&
+        !c.sukun &&
+        i + 1 < l.length &&
+        l[i + 1].base == 'ت' &&
+        l[i + 1].shadda) {
       return;
     }
-    final letter = soft && closing && _implied(i).isEmpty
+    final isSukun = closing && _implied(i).isEmpty;
+    final letter = soft && isSukun
         ? 'ль'
-        : (closing ? rules.sukunExtra[c.base] : null) ?? sound;
+        : (isSukun ? rules.sukunExtra[c.base] : null) ?? sound;
     // A shadda opening a word marks assimilation with the previous word's
     // ending, so it is not doubled here.
     _out.write(c.shadda && i != 0 && i != _single ? _double(letter) : letter);

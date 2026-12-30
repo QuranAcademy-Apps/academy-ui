@@ -72,6 +72,9 @@ class ArabicWord {
         trailing.write(_punctuation[ch]);
       } else if (rune == 0x06DD) {
         // The ayah-end sign carries no sound.
+      } else if (rune == 0xFDFA) {
+        // Keep a space before the ﷺ ligature ("мухаммадун ﷺ").
+        trailing.write(' $ch');
       } else if (!_isSilent(rune)) {
         trailing.write(ch);
       }
@@ -79,6 +82,16 @@ class ArabicWord {
     _resolveTatweel(letters);
     for (var i = 0; i < letters.length; i++) {
       final c = letters[i];
+      if (c.base == 'ا' &&
+          i > 0 &&
+          ((c.shadda && letters[i - 1].base == 'ل') ||
+              (c.fathatan && i == letters.length - 1))) {
+        // Older Unicode ordering places shadda/fatha on alif in "لاَّ" and
+        // fathatan on the final alif in "مُحَمَّداً".
+        letters[i - 1].marks.addAll(c.marks);
+        c.marks.clear();
+        continue;
+      }
       if (c.base != 'ى') continue;
       // "زِدْنِى": an alif maksura after a kasra only spells the long ī.
       final afterKasra =
@@ -164,7 +177,12 @@ class ArabicWord {
     'واليت',
     'وعدتنا',
     'وعدته',
+    'وعدتهم',
+    'ودائعه',
+    'ولجنا',
+    'ولد',
     'وليا',
+    'ولينا',
     'وليها',
     'وليي',
     'ورثة',
@@ -223,6 +241,21 @@ class ArabicWord {
       ArabicWord([first], ''),
       ...split,
     ];
+  }
+
+  /// Ends in a tanwin ("عَدْنٍ"): before a connecting alif it takes a kasra
+  /// ("‘adnini-llatī", nūn al-wiqāya).
+  bool get endsInTanwin {
+    if (letters.isEmpty) return false;
+    final last = letters.last;
+    final n = letters.length;
+    return last.fathatan ||
+        last.dammatan ||
+        last.kasratan ||
+        (n > 1 &&
+            'اى'.contains(last.base) &&
+            !last.hasVowel &&
+            letters[n - 2].fathatan);
   }
 
   /// Ends in a vowel, so an alif that opens the next word is dropped.

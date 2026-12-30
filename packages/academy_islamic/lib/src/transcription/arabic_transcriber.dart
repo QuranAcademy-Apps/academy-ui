@@ -223,6 +223,12 @@ abstract final class ArabicTranscriber {
               (r.elided != Elision.god || s.article == ArticleStyle.hyphen)
           ? _capital(r.body)
           : r.body;
+      if (out.isNotEmpty &&
+          r.elided != Elision.none &&
+          prev!.endsInTanwin &&
+          out.toString().endsWith('н')) {
+        out.write('и');
+      }
       if (out.isEmpty) {
         out.write(r.piece.isEmpty ? body : '${r.piece}$nonBreakingHyphen$body');
       } else if (r.elided == Elision.article) {

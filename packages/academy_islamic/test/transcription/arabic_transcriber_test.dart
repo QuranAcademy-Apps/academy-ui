@@ -318,6 +318,133 @@ void main() {
     expect(plain(tr('اللَّهُمَّ')), 'Аллахумма');
   });
 
+  group('Arabic pronunciation regressions', () {
+    test('non-article imperative الْبَسْ uses hamzat al-wasl', () {
+      expect(tr('الْبَسْ جَدِيدًا'), 'Ильбас джадидан');
+      same(
+        TranscriptionScheme.vainakh,
+        'الْبَسْ جَدِيدًا',
+        'Ильбас джади́да́',
+      );
+      same(
+        TranscriptionScheme.dagestan,
+        'الْبَسْ جَدِيدًا',
+        'Илбас жадидан',
+      );
+      same(
+        TranscriptionScheme.tatar,
+        'الْبَسْ جَدِيدًا',
+        'Ильбәс җәдиидәә',
+      );
+    });
+
+    test('لِ + article before a sun letter assimilates the lam', () {
+      expect(tr('لِلظَّالِمِينَ'), 'Лиз$hyзалимина');
+      same(TranscriptionScheme.vainakh, 'لِلظَّالِمِينَ', 'Лизӏ-зӏо́лими́н');
+      same(TranscriptionScheme.dagestan, 'لِلظَّالِمِينَ', 'Лиззалимина');
+      same(TranscriptionScheme.tatar, 'لِلظَّالِمِينَ', 'Лиз-заалимиин');
+    });
+
+    test('prefix before hamzat al-wasl does not lengthen the vowel', () {
+      same(TranscriptionScheme.vainakh, 'فَٱنصُرْنَا', 'Фансурна́');
+      same(TranscriptionScheme.tatar, 'فَٱنصُرْنَا', 'Фәнсурнәә');
+      same(TranscriptionScheme.vainakh, 'فَاتَّبَعُوا', 'Фаттабаӏу́');
+      same(TranscriptionScheme.tatar, 'فَاتَّبَعُوا', 'Фәттәбәгүү');
+    });
+
+    test('idgham mutajanisayn merges bare د into ت with shadda', () {
+      expect(tr('وَعَدتَّنَا'), 'Ва‘аттана');
+      same(TranscriptionScheme.vainakh, 'وَعَدتَّنَا', 'Ваӏаттана́');
+      same(TranscriptionScheme.dagestan, 'وَعَدتَّنَا', 'Вагӏаттана');
+      same(TranscriptionScheme.tatar, 'وَعَدتَّنَا', 'Вәгәттәнәә');
+    });
+
+    test('root waw words stay solid instead of splitting wa-', () {
+      same(TranscriptionScheme.vainakh, 'وَلَجْنَا', 'Валаджна́');
+      same(TranscriptionScheme.vainakh, 'وَلَدٍ', 'Валад');
+      same(TranscriptionScheme.vainakh, 'وَلِيُّنَا', 'Валиййуна́');
+      same(TranscriptionScheme.tatar, 'وَلِيُّنَا', 'Вәлиййүнәә');
+    });
+
+    test('hamza with sukun in a root word gets no prefix hyphen', () {
+      same(TranscriptionScheme.vainakh, 'بِئْسَ', 'Бис');
+      same(TranscriptionScheme.vainakh, 'بَأْسَ', 'Бас');
+      same(TranscriptionScheme.vainakh, 'بِأَحَدٍ', 'Би-ахьад');
+    });
+
+    test('prefix before آ separates vowels in Vainakh and Tatar', () {
+      same(TranscriptionScheme.vainakh, 'فَآمَنَّا', 'Фа-а́манна́');
+      same(TranscriptionScheme.tatar, 'فَآمَنَّا', 'Фә-әәмәннәә');
+      same(TranscriptionScheme.vainakh, 'لَآيَاتٍ', 'Ла-а́я́т');
+      same(TranscriptionScheme.tatar, 'لَآيَاتٍ', 'Лә-әәйәәт');
+    });
+
+    test('Tatar sukunExtra does not soften ل before an implied vowel', () {
+      same(TranscriptionScheme.tatar, 'لاَ', 'Ләә');
+      same(TranscriptionScheme.tatar, 'وَعَمَلاً', 'Вә гәмәләә');
+      same(TranscriptionScheme.tatar, 'مُتَقَبَّلاً', 'Мүтәкаббәләә');
+      same(TranscriptionScheme.tatar, 'وَمَلاَئِكَتَكَ', 'Вә мәләә’икәтәк');
+    });
+
+    test('shadda placed on alif in لاَّ moves back to lam', () {
+      expect(tr('إِلاَّ'), 'Илла');
+      same(TranscriptionScheme.vainakh, 'إِلاَّ', 'Илла');
+      same(TranscriptionScheme.tatar, 'إِلاَّ', 'Илләә');
+    });
+
+    test('explicit vowel on hamzat al-wasl (اِبْنُ) is respected', () {
+      expect(tr('اِبْنُ'), 'Ибну');
+      same(TranscriptionScheme.vainakh, 'اِبْنُ', 'Ибн');
+      same(TranscriptionScheme.tatar, 'اِبْنُ', 'Ибн');
+    });
+
+    test('longer root waw words stay solid', () {
+      same(TranscriptionScheme.vainakh, 'وَدَائِعُهُ', 'Вада́’иӏухӏ');
+      same(TranscriptionScheme.vainakh, 'وَعَدْتَهُمْ', 'Ваӏадтахӏум');
+    });
+
+    test('stop on يَ after kasra drops fatha to long ī, not -ий', () {
+      same(TranscriptionScheme.vainakh, 'حَسْبِيَ', 'Хьасби');
+      same(TranscriptionScheme.vainakh, 'رَبِّيَ', 'Робби');
+      same(TranscriptionScheme.vainakh, 'لِيَ', 'Ли');
+      same(TranscriptionScheme.tatar, 'حَسْبِيَ', 'Хәсбии');
+      same(TranscriptionScheme.tatar, 'رَبِّيَ', 'Раббии');
+    });
+
+    test('nun al-wiqaya joins tanwin to hamzat al-wasl', () {
+      expect(tr('عَدْنٍ الَّتِي'), '‘аднини$hyл$hyлати');
+      same(TranscriptionScheme.vainakh, 'عَدْنٍ الَّتِي', 'Ӏаднинил-лати');
+      same(TranscriptionScheme.tatar, 'عَدْنٍ الَّتِي', 'Гәднинилләтии');
+      same(
+        TranscriptionScheme.vainakh,
+        'مُحَمَّدًا الْوَسِيلَةَ',
+        'Мухьаммаданил-васи́лахӏ',
+      );
+      expect(tr('مُحَمَّدًا الْوَسِيلَةَ'), 'Мухаммадани$hyль$hyвасилата');
+    });
+
+    test('fathatan placed on final alif (مُحَمَّداً) keeps tanwin', () {
+      expect(tr('حَنِيفاً مُسْلِماً'), 'Ханифан муслиман');
+      expect(tr('مُحَمَّداً عَبْدُكَ'), 'Мухаммадан ‘абдука');
+      expect(tr('عِلْماً نَافِعاً'), '‘ильман нафи‘ан');
+      expect(tr('وَعَمَلاً مُتَقَبَّلاً'), 'Ва‘амалан мутакаббалан');
+      same(
+        TranscriptionScheme.vainakh,
+        'عِلْماً نَافِعاً',
+        'Ӏильман на́фиӏа́',
+      );
+    });
+
+    test('inserts a space before the ﷺ ligature', () {
+      expect(tr('مُحَمَّدٌﷺ'), 'Мухаммадун ﷺ');
+      same(
+        TranscriptionScheme.vainakh,
+        'مُحَمَّدٌﷺ حَقٌّ',
+        'Мухьаммадун ﷺ хьакъкъ',
+      );
+    });
+  });
+
   group('with the translation of the same dhikr', () {
     String read(String arabic, String translation) => ArabicTranscriber.text(
       arabic,
