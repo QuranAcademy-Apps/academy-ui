@@ -15,8 +15,7 @@ enum NearestCityResult { selected, noneNear, denied, unavailable }
 /// Owns the saved cities (persisted): each one's place, chosen published table
 /// and calculation settings, and which city is selected. [settings] is the
 /// selected city's, so whoever only needs «the times» listens to that. The
-/// times themselves are derived by `prayerSnapshot` where they are shown: from
-/// the table where it covers the date, else calculated.
+/// times themselves are derived where they are shown.
 class PrayerTimesService {
   PrayerTimesService(
     KeyValueStore store, {
@@ -24,10 +23,11 @@ class PrayerTimesService {
     PrayerTablesRepository? tables,
     String key = storageKey,
     DateTime Function()? clock,
+    this.fixedSources = false,
   }) : _cities = PersistedNotifier(
          store,
          key,
-         PrayerCities.single(const PrayerSettings()),
+         PrayerCities.single(PrayerSettings(tableAuto: !fixedSources)),
          toJson: (cities) => cities.toJson(),
        ),
        _locator = locator ?? GeolocatorDeviceLocator(),
@@ -41,11 +41,15 @@ class PrayerTimesService {
   static const cityRadiusKm = PrayerTablesRepository.nearestRadiusKm;
 
   final PersistedNotifier<PrayerCities> _cities;
-  final _settings = ValueNotifier(const PrayerSettings());
+  late final _settings = ValueNotifier(_cities.value.selected.settings);
   late final _all = ValueNotifier(_cities.value);
   final DeviceLocator _locator;
   final PrayerTablesRepository _tables;
   final DateTime Function() _clock;
+
+  /// Treat the saved ID (or its absence) as the choice, even for old saves.
+  /// A missing table is unavailable until it can be loaded again.
+  final bool fixedSources;
 
   /// Every saved city; [settings] has already caught up when this changes.
   ValueListenable<PrayerCities> get cities => _all;
@@ -62,7 +66,15 @@ class PrayerTimesService {
 
   Future<void> load() async {
     final saved = await _cities.read();
-    if (saved != null) _restore(PrayerCities.fromJson(saved));
+    if (saved != null) {
+      final cities = PrayerCities.fromJson(saved);
+      final restored = _pinSources(cities);
+      if (restored == cities) {
+        _restore(cities);
+      } else {
+        _save(restored);
+      }
+    }
     await _tables.load();
     // Every city gets its table: switching and the widgets need them all.
     for (final city in _cities.value.all) {
@@ -79,7 +91,7 @@ class PrayerTimesService {
     final table = await _tables.table(id);
     final current = _cities.value.byId(cityId);
     if (current == null || current.settings.tableId != id) return;
-    // A saved choice that no longer exists falls back to calculation.
+    if (table == null && fixedSources) return;
     final loaded = table == null
         ? current.copyWith(
             settings: current.settings.copyWith(clearTable: true),
@@ -102,31 +114,48 @@ class PrayerTimesService {
   /// calculation. Either way the user has decided: «automatic» is off. The
   /// city stays where it is when going back.
   Future<void> selectTable(String? id) async {
-    final cityId = _cities.value.selectedId;
+    final city = _cities.value.selected;
     if (id == null) {
-      _edit(cityId, (s) => s.copyWith(tableAuto: false, clearTable: true));
+      _edit(city.id, (s) => s.copyWith(tableAuto: false, clearTable: true));
       return;
     }
-    final place = _tables.place(id);
-    final table = await _tables.table(id);
-    final city = _cities.value.byId(cityId);
-    if (place == null || table == null || city == null) return;
-    final settings = city.settings.copyWith(
+    await applySource(city, city.settings.copyWith(tableId: id));
+  }
+
+  /// Commit a complete draft once. A null original adds a city. An editor
+  /// opened for a different selection must never overwrite the current city.
+  Future<bool> applySource(PrayerCity? original, PrayerSettings draft) async {
+    final id = draft.tableId;
+    final table = id == null ? null : await _tables.table(id);
+    if (id != null && table?.place.id != id) return false;
+    final cities = _cities.value;
+    if (original != null &&
+        (cities.selectedId != original.id ||
+            cities.selected.settings != original.settings)) {
+      return false;
+    }
+    final settings = draft.copyWith(
       tableAuto: false,
-      tableId: id,
+      clearTable: id == null,
       table: table,
-      location: place.location,
+      location: table?.place.location,
     );
-    _save(
-      _cities.value.replace(
-        city.copyWith(settings: settings).named(place.name),
-      ),
-    );
+    final location = settings.location;
+    if (location == null) return false;
+    if (original == null) {
+      return _add(settings, name: table?.place.name) != null;
+    }
+    final old = original.settings.location;
+    final samePlace = old != null && old.distanceKmTo(location) <= cityRadiusKm;
+    final name = table?.place.name ?? (samePlace ? cities.selected.name : null);
+    _save(cities.replace(original.copyWith(settings: settings).named(name)));
+    return true;
   }
 
   /// Switches «automatic» on for the selected city: the table of the nearest
   /// place follows its place from now on.
   Future<void> useAutoTable() async {
+    if (fixedSources) return;
     final cityId = _cities.value.selectedId;
     _edit(cityId, (s) => s.copyWith(tableAuto: true));
     await _followPlace(cityId);
@@ -185,21 +214,8 @@ class PrayerTimesService {
 
   /// Adds the city of the published table [tableId] and selects it. False when
   /// the list is full or the table cannot be read.
-  Future<bool> addTableCity(String tableId) async {
-    final place = _tables.place(tableId);
-    final table = await _tables.table(tableId);
-    if (place == null || table == null) return false;
-    final id = _add(
-      PrayerSettings(
-        tableAuto: false,
-        tableId: tableId,
-        table: table,
-        location: place.location,
-      ),
-      name: place.name,
-    );
-    return id != null;
-  }
+  Future<bool> addTableCity(String tableId) =>
+      applySource(null, PrayerSettings(tableId: tableId));
 
   /// Publishes the city with its requested calculation already applied.
   /// Only automatic additions look for a nearby table.
@@ -207,7 +223,7 @@ class PrayerTimesService {
     final location = await _locator.locate();
     if (location == null) return _locator.failure;
     final settings = calculation == null
-        ? PrayerSettings(location: location)
+        ? PrayerSettings(location: location, tableAuto: !fixedSources)
         : calculation.copyWith(
             location: location,
             tableAuto: false,
@@ -278,8 +294,20 @@ class PrayerTimesService {
     );
   }
 
+  PrayerCities _pinSources(PrayerCities cities) {
+    if (!fixedSources) return cities;
+    for (final city in cities.all) {
+      if (city.settings.tableAuto) {
+        cities = cities.replace(
+          city.copyWith(settings: city.settings.copyWith(tableAuto: false)),
+        );
+      }
+    }
+    return cities;
+  }
+
   void _save(PrayerCities next) {
-    if (_cities.update((_) => next)) _publish();
+    if (_cities.update((_) => _pinSources(next))) _publish();
   }
 
   /// Publishes restored or derived state without saving it.
